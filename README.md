@@ -11,13 +11,23 @@ Problems are categorized by their LeetCode difficulty level:
 ```text
 LeetCode/
 ├── easy/
+│   ├── 13_roman_to_integer.md
+│   ├── 13_roman_to_integer.py
 │   ├── 496_next_greater_element_1.md
 │   ├── 496_next_greater_element_1.py
 │   ├── 706_design_hashmap.md
 │   └── 706_design_hashmap.py
 ├── medium/
+│   ├── 3_longest_substring_without_repeating_characters.md
+│   ├── 3_longest_substring_without_repeating_characters.py
+│   ├── 5_longest_palindromic_substring.md
+│   ├── 5_longest_palindromic_substring.py
+│   ├── 6_zigzag_conversion.md
+│   ├── 6_zigzag_conversion.py
 │   ├── 11_container_with_most_water.md
 │   ├── 11_container_with_most_water.py
+│   ├── 15_3_sum.md
+│   ├── 15_3_sum.py
 │   ├── 128_longest_consecutive_sequence.md
 │   ├── 128_longest_consecutive_sequence.py
 │   ├── 142_linked_list_cycle_2.md
@@ -44,6 +54,8 @@ LeetCode/
 │   ├── 560_subarray_sum_equals_k.py
 │   ├── 739_daily_temperatures.md
 │   ├── 739_daily_temperatures.py
+│   ├── 974_subarray_sums_divisble_by_k.md
+│   ├── 974_subarray_sums_divisble_by_k.py
 │   ├── 994_rotting_oranges.md
 │   └── 994_rotting_oranges.py
 ├── hard/
@@ -69,7 +81,9 @@ LeetCode/
 │   ├── 862_shortest_subarray_with_sum_atleast_k.md
 │   ├── 862_shortest_subarray_with_sum_atleast_k.py
 │   ├── 895_maximum_frequency_stack.md
-│   └── 895_maximum_frequency_stack.py
+│   ├── 895_maximum_frequency_stack.py
+│   ├── 1074_number_of_submatrices_that_sum_to_target.md
+│   └── 1074_number_of_submatrices_that_sum_to_target.py
 └── README.md
 ```
 
@@ -99,7 +113,12 @@ LeetCode/
 
 | # | Title | Difficulty | Topics | Solution | Notes |
 |---|---|---|---|---|---|
+| 3 | Longest Substring Without Repeating Characters | Medium | Hash Table, String, Sliding Window | [Python](medium/3_longest_substring_without_repeating_characters.py) | [Notes](medium/3_longest_substring_without_repeating_characters.md) |
+| 5 | Longest Palindromic Substring | Medium | Two Pointers, String, Dynamic Programming | [Python](medium/5_longest_palindromic_substring.py) | [Notes](medium/5_longest_palindromic_substring.md) |
+| 6 | Zigzag Conversion | Medium | String | [Python](medium/6_zigzag_conversion.py) | [Notes](medium/6_zigzag_conversion.md) |
 | 11 | Container With Most Water | Medium | Array, Two Pointers, Greedy | [Python](medium/11_container_with_most_water.py) | [Notes](medium/11_container_with_most_water.md) |
+| 13 | Roman to Integer | Easy | Hash Table, Math, String | [Python](easy/13_roman_to_integer.py) | [Notes](easy/13_roman_to_integer.md) |
+| 15 | 3Sum | Medium | Array, Two Pointers, Sorting | [Python](medium/15_3_sum.py) | [Notes](medium/15_3_sum.md) |
 | 25 | Reverse Nodes in k-Group | Hard | Linked List, Recursion | [Python](hard/25_reverse_nodes_in_k_group.py) | [Notes](hard/25_reverse_nodes_in_k_group.md) |
 | 30 | Substring with Concatenation of All Words | Hard | Hash Table, String, Sliding Window | [Python](hard/30_substring_with_concatenation_of_all_words.py) | [Notes](hard/30_substring_with_concatenation_of_all_words.md) |
 | 42 | Trapping Rain Water | Hard | Array, Two Pointers, Dynamic Programming, Stack, Monotonic Stack | [Python](hard/42_trapping_rain_water.py) | [Notes](hard/42_trapping_rain_water.md) |
@@ -127,4 +146,6 @@ LeetCode/
 | 739 | Daily Temperatures | Medium | Array, Stack, Monotonic Stack | [Python](medium/739_daily_temperatures.py) | [Notes](medium/739_daily_temperatures.md) |
 | 862 | Shortest Subarray with Sum at Least K | Hard | Array, Binary Search, Queue, Sliding Window, Heap (Priority Queue), Prefix Sum, Monotonic Queue | [Python](hard/862_shortest_subarray_with_sum_atleast_k.py) | [Notes](hard/862_shortest_subarray_with_sum_atleast_k.md) |
 | 895 | Maximum Frequency Stack | Hard | Hash Table, Stack, Design, Ordered Set | [Python](hard/895_maximum_frequency_stack.py) | [Notes](hard/895_maximum_frequency_stack.md) |
+| 974 | Subarray Sums Divisible by K | Medium | Array, Hash Table, Prefix Sum | [Python](medium/974_subarray_sums_divisble_by_k.py) | [Notes](medium/974_subarray_sums_divisble_by_k.md) |
 | 994 | Rotting Oranges | Medium | Array, Breadth-First Search, Matrix | [Python](medium/994_rotting_oranges.py) | [Notes](medium/994_rotting_oranges.md) |
+| 1074 | Number of Submatrices That Sum to Target | Hard | Array, Hash Table, Matrix, Prefix Sum | [Python](hard/1074_number_of_submatrices_that_sum_to_target.py) | [Notes](hard/1074_number_of_submatrices_that_sum_to_target.md) |
