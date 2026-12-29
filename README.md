@@ -28,6 +28,26 @@ LeetCode/
 │   ├── 11_container_with_most_water.py
 │   ├── 15_3_sum.md
 │   ├── 15_3_sum.py
+│   ├── 16_3sum_closest.md
+│   ├── 16_3sum_closest.py
+│   ├── 17_letter_combinations_of_phone_number.md
+│   ├── 17_letter_combinations_of_phone_number.py
+│   ├── 18_4sum.md
+│   ├── 18_4sum.py
+│   ├── 19_remove_nth_node_from_end_of_list.md
+│   ├── 19_remove_nth_node_from_end_of_list.py
+│   ├── 22_generate_parentheses.md
+│   ├── 22_generate_parentheses.py
+│   ├── 24_swap_nodes_in_pairs.md
+│   ├── 24_swap_nodes_in_pairs.py
+│   ├── 29_divide_two_integers.md
+│   ├── 29_divide_two_integers.py
+│   ├── 31_next_permutation.md
+│   ├── 31_next_permutation.py
+│   ├── 33_search_in_rotated_array.md
+│   ├── 33_search_in_rotated_array.py
+│   ├── 34_find_first_and_last_position_of_element_in_sorted_array.md
+│   ├── 34_find_first_and_last_position_of_element_in_sorted_array.py
 │   ├── 128_longest_consecutive_sequence.md
 │   ├── 128_longest_consecutive_sequence.py
 │   ├── 142_linked_list_cycle_2.md
@@ -119,8 +139,18 @@ LeetCode/
 | 11 | Container With Most Water | Medium | Array, Two Pointers, Greedy | [Python](medium/11_container_with_most_water.py) | [Notes](medium/11_container_with_most_water.md) |
 | 13 | Roman to Integer | Easy | Hash Table, Math, String | [Python](easy/13_roman_to_integer.py) | [Notes](easy/13_roman_to_integer.md) |
 | 15 | 3Sum | Medium | Array, Two Pointers, Sorting | [Python](medium/15_3_sum.py) | [Notes](medium/15_3_sum.md) |
+| 16 | 3Sum Closest | Medium | Array, Two Pointers, Sorting | [Python](medium/16_3sum_closest.py) | [Notes](medium/16_3sum_closest.md) |
+| 17 | Letter Combinations of a Phone Number | Medium | Hash Table, String, Backtracking | [Python](medium/17_letter_combinations_of_phone_number.py) | [Notes](medium/17_letter_combinations_of_phone_number.md) |
+| 18 | 4Sum | Medium | Array, Two Pointers, Sorting | [Python](medium/18_4sum.py) | [Notes](medium/18_4sum.md) |
+| 19 | Remove Nth Node From End of List | Medium | Linked List, Two Pointers | [Python](medium/19_remove_nth_node_from_end_of_list.py) | [Notes](medium/19_remove_nth_node_from_end_of_list.md) |
+| 22 | Generate Parentheses | Medium | String, Dynamic Programming, Backtracking | [Python](medium/22_generate_parentheses.py) | [Notes](medium/22_generate_parentheses.md) |
+| 24 | Swap Nodes in Pairs | Medium | Linked List, Recursion | [Python](medium/24_swap_nodes_in_pairs.py) | [Notes](medium/24_swap_nodes_in_pairs.md) |
 | 25 | Reverse Nodes in k-Group | Hard | Linked List, Recursion | [Python](hard/25_reverse_nodes_in_k_group.py) | [Notes](hard/25_reverse_nodes_in_k_group.md) |
+| 29 | Divide Two Integers | Medium | Math, Bit Manipulation | [Python](medium/29_divide_two_integers.py) | [Notes](medium/29_divide_two_integers.md) |
 | 30 | Substring with Concatenation of All Words | Hard | Hash Table, String, Sliding Window | [Python](hard/30_substring_with_concatenation_of_all_words.py) | [Notes](hard/30_substring_with_concatenation_of_all_words.md) |
+| 31 | Next Permutation | Medium | Array, Two Pointers | [Python](medium/31_next_permutation.py) | [Notes](medium/31_next_permutation.md) |
+| 33 | Search in Rotated Sorted Array | Medium | Array, Binary Search | [Python](medium/33_search_in_rotated_array.py) | [Notes](medium/33_search_in_rotated_array.md) |
+| 34 | Find First and Last Position of Element in Sorted Array | Medium | Array, Binary Search | [Python](medium/34_find_first_and_last_position_of_element_in_sorted_array.py) | [Notes](medium/34_find_first_and_last_position_of_element_in_sorted_array.md) |
 | 42 | Trapping Rain Water | Hard | Array, Two Pointers, Dynamic Programming, Stack, Monotonic Stack | [Python](hard/42_trapping_rain_water.py) | [Notes](hard/42_trapping_rain_water.md) |
 | 76 | Minimum Window Substring | Hard | Hash Table, String, Sliding Window | [Python](hard/76_minimum_window_substring.py) | [Notes](hard/76_minimum_window_substring.md) |
 | 84 | Largest Rectangle in Histogram | Hard | Array, Stack, Monotonic Stack | [Python](hard/84_largest_rectangle_in_histogram.py) | [Notes](hard/84_largest_rectangle_in_histogram.md) |
