@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1074. Number of Submatrices That Sum to Target — Visualization</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --indigo: #818cf8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 16px 20px 28px; }
+    .container { max-width: 1380px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .title-row h1 { font-size: 1.2rem; font-weight: 700; }
+    .badge { font-size: 0.75rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid; }
+    .badge-hard { color: #fda4af; background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.4); }
+    .badge-meta { color: #cbd5e1; background: rgba(51, 65, 85, 0.45); border-color: var(--border); font-family: var(--mono); }
+    .preset-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px; font-family: var(--mono); font-size: 0.8rem; cursor: pointer; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button { background: #273549; color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 13px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    button:hover:not(:disabled) { background: #334155; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc; }
+    .step-counter { font-family: var(--mono); font-size: 0.84rem; color: var(--accent); background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.28); padding: 4px 10px; border-radius: 6px; }
+
+    .grid-main { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 1024px) { .grid-main { grid-template-columns: 1fr; } }
+    .col { display: flex; flex-direction: column; gap: 14px; }
+    .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.74rem; text-transform: none; letter-spacing: 0; font-weight: 500; }
+    .legend-item { display: flex; align-items: center; gap: 5px; color: var(--muted); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .matrices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .matrices-grid { grid-template-columns: 1fr; } }
+
+    .sub-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 11px; }
+    .sub-title { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+
+    table.mat { border-collapse: separate; border-spacing: 5px; margin: 0 auto; }
+    table.mat td, table.mat th {
+      min-width: 42px;
+      height: 38px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      border-radius: 6px;
+    }
+    table.mat th { color: var(--muted); font-size: 0.72rem; font-weight: 600; }
+    table.mat td {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+    table.mat td.col-band { border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.12); }
+    table.mat td.active-row { border-color: var(--amber); background: rgba(245, 158, 11, 0.2); color: #fde68a; }
+    table.mat td.matched-cell { border-color: var(--emerald); background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    table.mat td.prefix-active { border-color: var(--indigo); background: rgba(129, 140, 248, 0.2); color: #e0e7ff; }
+
+    .compress-row { display: flex; flex-direction: column; gap: 6px; }
+    .map-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+    .map-row.hit { border-color: var(--emerald); background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .map-row.updated { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+
+    .explanation-box { font-size: 0.92rem; color: #e2e8f0; background: var(--bg); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; padding: 11px 13px; }
+    .var-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .var-item { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; font-family: var(--mono); font-size: 0.79rem; }
+    .var-name { color: var(--muted); font-size: 0.72rem; margin-bottom: 2px; }
+    .var-val { color: var(--text); font-weight: 600; word-break: break-word; }
+    .var-val.highlight { color: var(--emerald); }
+
+    .code-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 0; font-family: var(--mono); font-size: 0.72rem; overflow-x: auto; }
+    .code-line { display: flex; padding: 1.5px 12px; white-space: pre; }
+    .code-line.active-line { background: rgba(56, 189, 248, 0.18); border-left: 3px solid var(--accent); padding-left: 9px; }
+    .ln { color: #64748b; width: 26px; flex-shrink: 0; user-select: none; text-align: right; margin-right: 12px; }
+    .code-text { color: #e2e8f0; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>1074. Number of Submatrices That Sum to Target</h1>
+      <span class="badge badge-hard">Hard</span>
+      <span class="badge badge-meta">Time: O(cols² · rows)</span>
+      <span class="badge badge-meta">Space: O(rows · cols)</span>
+    </div>
+    <div class="preset-row">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="btn-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="btn-group">
+      <label for="speedSlider">Speed:</label>
+      <input id="speedSlider" type="range" min="0.5" max="3" step="0.25" value="1" />
+      <span id="speedLabel" style="font-family: var(--mono); font-size: 0.8rem; color: var(--muted);">1.00x</span>
+      <div id="stepCounter" class="step-counter">Step 1 / 1</div>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>2D Matrix, rowPrefix &amp; Column-Compressed 1D Prefix Map</span>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background: var(--accent);"></span>Cols [c1..c2]</span>
+            <span class="legend-item"><span class="dot" style="background: var(--amber);"></span>Current Row r</span>
+            <span class="legend-item"><span class="dot" style="background: var(--emerald);"></span>Match Found</span>
+            <span class="legend-item"><span class="dot" style="background: var(--indigo);"></span>rowPrefix Lookup</span>
+          </div>
+        </div>
+
+        <div class="matrices-grid">
+          <div class="sub-box" id="matrixBox"></div>
+          <div class="sub-box" id="rowPrefixBox"></div>
+        </div>
+        <div class="sub-box" id="prefixCountsBox"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div class="explanation-box" id="explanationBox"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live State Inspector</div>
+        <div class="var-grid" id="varGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Implementation (Exact)</div>
+        <div class="code-panel" id="codePanel"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CODE_LINES = [
+  "class Solution:",
+  "    def numSubmatrixSumTarget(self, matrix: list[list[int]], target: int) -> int:",
+  "        rows, cols = len(matrix), len(matrix[0])",
+  "        rowPrefix = [[0] * (cols + 1) for _ in range(rows)]",
+  "        for r in range(rows):",
+  "            for c in range(cols):",
+  "                rowPrefix[r][c + 1] = rowPrefix[r][c] + matrix[r][c]",
+  "        total = 0",
+  "        for c1 in range(cols):",
+  "            for c2 in range(c1, cols):",
+  "                prefixCounts = {0: 1}",
+  "                currentSum = 0",
+  "                for r in range(rows):",
+  "                    currentSum += rowPrefix[r][c2 + 1] - rowPrefix[r][c1]",
+  "                    if currentSum - target in prefixCounts:",
+  "                        total += prefixCounts[currentSum - target]",
+  "                    prefixCounts[currentSum] = prefixCounts.get(currentSum, 0) + 1",
+  "        return total"
+];
+
+const PRESETS = [
+  { name: "Example 1: 3x3 binary, target=0 (ans 4)", matrix: [[0, 1, 0], [1, 1, 1], [0, 1, 0]], target: 0 },
+  { name: "Example 2: 2x2 [[1,-1],[-1,1]], target=0 (ans 5)", matrix: [[1, -1], [-1, 1]], target: 0 },
+  { name: "Edge Case: 1x1 [[904]], target=0 (ans 0)", matrix: [[904]], target: 0 }
+];
+
+function clone2D(arr) {
+  return arr.map(r => [...r]);
+}
+
+function generateSteps(matrix, target) {
+  const steps = [];
+  const rows = matrix.length;
+  const cols = matrix[0].length;
+  const rowPrefix = Array.from({ length: rows }, () => new Array(cols + 1).fill(0));
+
+  steps.push({
+    activeLines: [3, 4],
+    rows,
+    cols,
+    rowPrefix: clone2D(rowPrefix),
+    c1: null,
+    c2: null,
+    r: null,
+    c: null,
+    currentSum: 0,
+    prefixCounts: {},
+    total: 0,
+    hitKey: null,
+    updatedKey: null,
+    rowSliceSum: null,
+    explanation: `Initialize rows = ${rows}, cols = ${cols}, target = ${target}, and ${rows}x${cols + 1} rowPrefix matrix filled with 0.`
+  });
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      rowPrefix[r][c + 1] = rowPrefix[r][c] + matrix[r][c];
+      steps.push({
+        activeLines: [5, 6, 7],
+        rows,
+        cols,
+        rowPrefix: clone2D(rowPrefix),
+        c1: null,
+        c2: null,
+        r,
+        c,
+        currentSum: 0,
+        prefixCounts: {},
+        total: 0,
+        hitKey: null,
+        updatedKey: null,
+        rowSliceSum: null,
+        explanation: `Row prefix: rowPrefix[${r}][${c + 1}] = rowPrefix[${r}][${c}] (${rowPrefix[r][c]}) + matrix[${r}][${c}] (${matrix[r][c]}) = ${rowPrefix[r][c + 1]}.`
+      });
+    }
+  }
+
+  let total = 0;
+  steps.push({
+    activeLines: [8],
+    rows,
+    cols,
+    rowPrefix: clone2D(rowPrefix),
+    c1: null,
+    c2: null,
+    r: null,
+    c: null,
+    currentSum: 0,
+    prefixCounts: {},
+    total,
+    hitKey: null,
+    updatedKey: null,
+    rowSliceSum: null,
+    explanation: `Row prefix sums built. Initialize total = 0 and iterate column pairs (c1, c2).`
+  });
+
+  for (let c1 = 0; c1 < cols; c1++) {
+    for (let c2 = c1; c2 < cols; c2++) {
+      const prefixCounts = { 0: 1 };
+      let currentSum = 0;
+
+      steps.push({
+        activeLines: [9, 10, 11, 12],
+        rows,
+        cols,
+        rowPrefix: clone2D(rowPrefix),
+        c1,
+        c2,
+        r: null,
+        c: null,
+        currentSum,
+        prefixCounts: { ...prefixCounts },
+        total,
+        hitKey: null,
+        updatedKey: null,
+        rowSliceSum: null,
+        explanation: `Fix columns [c1=${c1}, c2=${c2}]. Reset prefixCounts = {0: 1} and currentSum = 0.`
+      });
+
+      for (let r = 0; r < rows; r++) {
+        const rowSliceSum = rowPrefix[r][c2 + 1] - rowPrefix[r][c1];
+        currentSum += rowSliceSum;
+        const needed = currentSum - target;
+        const hit = Object.prototype.hasOwnProperty.call(prefixCounts, needed);
+        const added = hit ? prefixCounts[needed] : 0;
+        if (hit) total += added;
+        prefixCounts[currentSum] = (prefixCounts[currentSum] || 0) + 1;
+
+        steps.push({
+          activeLines: hit ? [13, 14, 15, 16, 17] : [13, 14, 15, 17],
+          rows,
+          cols,
+          rowPrefix: clone2D(rowPrefix),
+          c1,
+          c2,
+          r,
+          c: null,
+          currentSum,
+          prefixCounts: { ...prefixCounts },
+          total,
+          hitKey: hit ? String(needed) : null,
+          updatedKey: String(currentSum),
+          rowSliceSum,
+          explanation: `Cols [${c1}..${c2}], row ${r}: slice sum = rowPrefix[${r}][${c2 + 1}] (${rowPrefix[r][c2 + 1]}) - rowPrefix[${r}][${c1}] (${rowPrefix[r][c1]}) = ${rowSliceSum}. currentSum = ${currentSum}. ` +
+            (hit
+              ? `Need currentSum - target = ${needed}, found ${added} time(s) in prefixCounts -> total becomes ${total}. Increment prefixCounts[${currentSum}].`
+              : `Need currentSum - target = ${needed}, not in prefixCounts. Increment prefixCounts[${currentSum}] = ${prefixCounts[currentSum]}.`)
+        });
+      }
+    }
+  }
+
+  steps.push({
+    activeLines: [18],
+    rows,
+    cols,
+    rowPrefix: clone2D(rowPrefix),
+    c1: null,
+    c2: null,
+    r: null,
+    c: null,
+    currentSum: 0,
+    prefixCounts: {},
+    total,
+    hitKey: null,
+    updatedKey: null,
+    rowSliceSum: null,
+    explanation: `All column pairs [c1, c2] evaluated. Return total = ${total}.`
+  });
+
+  return steps;
+}
+
+let currentPresetIdx = 0;
+let steps = [];
+let currentStep = 0;
+let timerId = null;
+let speed = 1;
+
+const presetSelect = document.getElementById("presetSelect");
+const btnReset = document.getElementById("btnReset");
+const btnPrev = document.getElementById("btnPrev");
+const btnPlay = document.getElementById("btnPlay");
+const btnNext = document.getElementById("btnNext");
+const speedSlider = document.getElementById("speedSlider");
+const speedLabel = document.getElementById("speedLabel");
+const stepCounter = document.getElementById("stepCounter");
+const matrixBox = document.getElementById("matrixBox");
+const rowPrefixBox = document.getElementById("rowPrefixBox");
+const prefixCountsBox = document.getElementById("prefixCountsBox");
+const explanationBox = document.getElementById("explanationBox");
+const varGrid = document.getElementById("varGrid");
+const codePanel = document.getElementById("codePanel");
+
+PRESETS.forEach((p, idx) => {
+  const opt = document.createElement("option");
+  opt.value = idx;
+  opt.textContent = p.name;
+  presetSelect.appendChild(opt);
+});
+
+function renderCode(activeLines) {
+  const activeSet = new Set(activeLines || []);
+  codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+    const ln = idx + 1;
+    const cls = activeSet.has(ln) ? "code-line active-line" : "code-line";
+    const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return `<div class="${cls}"><span class="ln">${ln}</span><span class="code-text">${escaped || " "}</span></div>`;
+  }).join("");
+}
+
+function render() {
+  const { matrix, target } = PRESETS[currentPresetIdx];
+  const st = steps[currentStep];
+  stepCounter.textContent = `Step ${currentStep + 1} / ${steps.length}`;
+  btnPrev.disabled = currentStep === 0;
+  btnNext.disabled = currentStep === steps.length - 1;
+  btnPlay.textContent = timerId ? "Pause" : "Play";
+
+  let mHtml = `<div class="sub-title"><span>matrix (${st.rows}x${st.cols})</span><span>target = ${target}</span></div><table class="mat"><tr><th></th>`;
+  for (let c = 0; c < st.cols; c++) mHtml += `<th>c${c}</th>`;
+  mHtml += `</tr>`;
+  for (let r = 0; r < st.rows; r++) {
+    mHtml += `<tr><th>r${r}</th>`;
+    for (let c = 0; c < st.cols; c++) {
+      let cls = "";
+      if (st.c1 !== null && c >= st.c1 && c <= st.c2) {
+        cls = st.r === r ? (st.hitKey !== null ? "matched-cell" : "active-row") : "col-band";
+      } else if (st.c1 === null && st.r === r && st.c === c) {
+        cls = "active-row";
+      }
+      mHtml += `<td class="${cls}">${matrix[r][c]}</td>`;
+    }
+    mHtml += `</tr>`;
+  }
+  mHtml += `</table>`;
+  matrixBox.innerHTML = mHtml;
+
+  let pHtml = `<div class="sub-title"><span>rowPrefix (${st.rows}x${st.cols + 1})</span><span>1D row sums</span></div><table class="mat"><tr><th></th>`;
+  for (let c = 0; c <= st.cols; c++) pHtml += `<th>${c}</th>`;
+  pHtml += `</tr>`;
+  for (let r = 0; r < st.rows; r++) {
+    pHtml += `<tr><th>r${r}</th>`;
+    for (let c = 0; c <= st.cols; c++) {
+      let cls = "";
+      if (st.c1 === null && st.r === r && st.c !== null && c === st.c + 1) cls = "prefix-active";
+      else if (st.c1 !== null && st.r === r && (c === st.c1 || c === st.c2 + 1)) cls = "prefix-active";
+      pHtml += `<td class="${cls}">${st.rowPrefix[r][c]}</td>`;
+    }
+    pHtml += `</tr>`;
+  }
+  pHtml += `</table>`;
+  rowPrefixBox.innerHTML = pHtml;
+
+  const entries = Object.entries(st.prefixCounts);
+  prefixCountsBox.innerHTML = `
+    <div class="sub-title">
+      <span>prefixCounts (cols [${st.c1 !== null ? st.c1 : '-'}..${st.c2 !== null ? st.c2 : '-'}])</span>
+      <span>currentSum - target = ${st.r !== null && st.c1 !== null ? st.currentSum - target : 'N/A'}</span>
+    </div>
+    <div class="compress-row">
+      ${entries.length === 0
+        ? '<span style="color: var(--muted); font-family: var(--mono); font-size: 0.78rem;">{ }</span>'
+        : entries.map(([k, v]) => {
+            let cls = "map-row";
+            if (st.hitKey === k) cls += " hit";
+            else if (st.updatedKey === k) cls += " updated";
+            return `<div class="${cls}"><span>prefixSum = ${k}</span><span>count: ${v}</span></div>`;
+          }).join("")}
+    </div>
+  `;
+
+  explanationBox.textContent = st.explanation;
+
+  const isDone = currentStep === steps.length - 1;
+  const vars = [
+    { name: "c1 / c2", val: st.c1 !== null ? `${st.c1} / ${st.c2}` : "None" },
+    { name: "r", val: st.r !== null ? st.r : "None" },
+    { name: "row slice sum", val: st.rowSliceSum !== null ? st.rowSliceSum : "None" },
+    { name: "currentSum", val: st.currentSum },
+    { name: "currentSum - target", val: st.c1 !== null && st.r !== null ? st.currentSum - target : "None" },
+    { name: "total", val: st.total, hl: isDone || st.hitKey !== null }
+  ];
+  varGrid.innerHTML = vars.map(v =>
+    `<div class="var-item"><div class="var-name">${v.name}</div><div class="var-val ${v.hl ? 'highlight' : ''}">${v.val}</div></div>`
+  ).join("");
+
+  renderCode(st.activeLines);
+}
+
+function stopPlay() {
+  if (timerId) { clearInterval(timerId); timerId = null; btnPlay.textContent = "Play"; }
+}
+function togglePlay() {
+  if (timerId) { stopPlay(); }
+  else {
+    if (currentStep >= steps.length - 1) currentStep = 0;
+    timerId = setInterval(() => {
+      if (currentStep < steps.length - 1) { currentStep++; render(); }
+      else { stopPlay(); render(); }
+    }, Math.round(900 / speed));
+    btnPlay.textContent = "Pause";
+  }
+}
+function loadPreset(idx) {
+  stopPlay();
+  currentPresetIdx = idx;
+  steps = generateSteps(PRESETS[idx].matrix, PRESETS[idx].target);
+  currentStep = 0;
+  render();
+}
+
+presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+btnReset.addEventListener("click", () => { stopPlay(); currentStep = 0; render(); });
+btnPrev.addEventListener("click", () => { stopPlay(); if (currentStep > 0) { currentStep--; render(); } });
+btnNext.addEventListener("click", () => { stopPlay(); if (currentStep < steps.length - 1) { currentStep++; render(); } });
+btnPlay.addEventListener("click", togglePlay);
+speedSlider.addEventListener("input", (e) => {
+  speed = Number(e.target.value);
+  speedLabel.textContent = speed.toFixed(2) + "x";
+  if (timerId) { stopPlay(); togglePlay(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "SELECT") return;
+  if (e.key === "ArrowRight") btnNext.click();
+  else if (e.key === "ArrowLeft") btnPrev.click();
+  else if (e.key === " ") { e.preventDefault(); togglePlay(); }
+  else if (e.key.toLowerCase() === "r") btnReset.click();
+});
+
+loadPreset(0);
+</script>
+</body>
+</html>

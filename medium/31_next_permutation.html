@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>31. Next Permutation — LeetCode Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card-alt: #0b1220; --border: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --amber: #f59e0b;
+    --green: #22c55e; --purple: #a78bfa; --red: #ef4444;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.35rem; font-weight: 700; color: #f8fafc; }
+  .badge { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-medium { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .complexity { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+  .complexity span strong { color: var(--accent); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; }
+  select:hover, button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #e0f2fe; font-weight: 600; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); min-width: 95px; text-align: right; }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+  .main-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+
+  .phase-banner {
+    display: inline-block; font-family: var(--mono); font-size: 0.8rem; padding: 4px 10px; border-radius: 6px;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: #7dd3fc; margin-bottom: 14px;
+  }
+
+  .stage-box {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 20px 14px;
+    overflow-x: auto; min-height: 270px; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px;
+  }
+  .bars-row { display: flex; align-items: flex-end; justify-content: center; gap: 10px; min-height: 150px; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 54px; }
+  .ptr-tags { min-height: 22px; display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
+  .ptr-tag {
+    font-family: var(--mono); font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+  }
+  .tag-i { background: rgba(245, 158, 11, 0.22); color: #fbbf24; border: 1px solid #f59e0b; }
+  .tag-j { background: rgba(167, 139, 250, 0.22); color: #c4b5fd; border: 1px solid #a78bfa; }
+  .tag-l { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; border: 1px solid #38bdf8; }
+  .tag-r { background: rgba(244, 114, 182, 0.22); color: #f9a8d4; border: 1px solid #f472b6; }
+
+  .bar {
+    width: 40px; border-radius: 6px 6px 2px 2px; background: #334155; border: 1px solid #475569;
+    transition: height 0.2s, background 0.2s; display: flex; align-items: flex-start; justify-content: center; padding-top: 4px;
+    font-family: var(--mono); font-size: 0.78rem; font-weight: 700; color: #f8fafc;
+  }
+  .bar.suffix { background: #1e3a8a; border-color: #3b82f6; }
+  .bar.pivot { background: #78350f; border-color: #f59e0b; }
+  .bar.swap { background: #4c1d95; border-color: #a78bfa; }
+  .bar.done { background: #14532d; border-color: #22c55e; }
+
+  .cell-val {
+    width: 48px; height: 38px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a;
+    display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: 0.95rem;
+  }
+  .cell-val.pivot { border-color: var(--amber); color: #fbbf24; }
+  .cell-val.swap { border-color: var(--purple); color: #c4b5fd; }
+  .cell-val.done { border-color: var(--green); color: #86efac; }
+  .cell-idx { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .inspector-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .var-box { background: var(--card-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); }
+  .var-name { font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-size: 0.9rem; color: #f8fafc; font-weight: 600; margin-top: 2px; word-break: break-all; }
+
+  .explanation {
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 8px; padding: 12px; font-size: 0.9rem; color: #e0f2fe; margin-bottom: 12px; min-height: 64px;
+  }
+  .code-panel { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 0; font-family: var(--mono); font-size: 0.76rem; overflow-x: auto; }
+  .code-line { display: flex; padding: 2px 12px; white-space: pre; color: #cbd5e1; }
+  .code-line.active { background: rgba(245, 158, 11, 0.18); border-left: 3px solid var(--amber); padding-left: 9px; color: #fef3c7; }
+  .ln { color: #64748b; width: 26px; flex-shrink: 0; user-select: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>31. Next Permutation</h1>
+      <span class="badge badge-medium">Medium</span>
+    </div>
+    <div class="complexity">
+      <span>Time: <strong>O(n)</strong></span>
+      <span>Space: <strong>O(1) aux</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect">
+        <option value="0">Example 1: nums = [1, 2, 3]</option>
+        <option value="1">Classic Pivot + Reverse: [1, 5, 8, 4, 7, 6, 5, 3, 1]</option>
+        <option value="2">Example 2 (Edge Descending): [3, 2, 1]</option>
+        <option value="3">Example 3 (Duplicates): [1, 1, 5]</option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="resetBtn">Reset</button>
+      <button id="prevBtn">Prev</button>
+      <button id="playBtn" class="primary">Play</button>
+      <button id="nextBtn">Next</button>
+    </div>
+    <div class="group">
+      <label for="speedSlider">Speed</label>
+      <input id="speedSlider" type="range" min="200" max="1600" step="50" value="700">
+      <span id="speedLabel" class="step-counter" style="min-width:56px;text-align:left;color:var(--muted);">700ms</span>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="section-title">Array Pivot, Swap &amp; Suffix Reverse</div>
+      <div class="phase-banner" id="phaseBanner">Phase: Initialize</div>
+      <div class="stage-box">
+        <div class="bars-row" id="barsRow"></div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span>Pivot / pointer <code>i</code></div>
+        <div class="legend-item"><span class="dot" style="background:#a78bfa;"></span>Swap target <code>j</code></div>
+        <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span>Suffix / <code>left</code></div>
+        <div class="legend-item"><span class="dot" style="background:#22c55e;"></span>Swapped / final</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Live State Inspector</div>
+      <div class="inspector-grid">
+        <div class="var-box"><div class="var-name">n</div><div class="var-val" id="vN">3</div></div>
+        <div class="var-box"><div class="var-name">i (pivot)</div><div class="var-val" id="vI">—</div></div>
+        <div class="var-box"><div class="var-name">j (successor)</div><div class="var-val" id="vJ">—</div></div>
+        <div class="var-box"><div class="var-name">left / right</div><div class="var-val" id="vLR">—</div></div>
+      </div>
+      <div class="var-box" style="margin-bottom:12px;">
+        <div class="var-name">nums</div>
+        <div class="var-val" id="vNums">[1, 2, 3]</div>
+      </div>
+
+      <div class="section-title" style="margin-bottom:4px;">Step Explanation</div>
+      <div class="explanation" id="explanationBox"></div>
+
+      <div class="section-title" style="margin-bottom:4px;">Python Solution</div>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const CODE_LINES = [
+    "class Solution:",
+    "    def nextPermutation(self, nums: list[int]) -> None:",
+    "        n = len(nums)",
+    "        i = n - 2",
+    "        while i >= 0 and nums[i] >= nums[i + 1]:",
+    "            i -= 1",
+    "",
+    "        if i >= 0:",
+    "            j = n - 1",
+    "            while nums[j] <= nums[i]:",
+    "                j -= 1",
+    "            nums[i], nums[j] = nums[j], nums[i]",
+    "",
+    "        left, right = i + 1, n - 1",
+    "        while left < right:",
+    "            nums[left], nums[right] = nums[right], nums[left]",
+    "            left += 1",
+    "            right -= 1"
+  ];
+
+  const PRESETS = [
+    [1, 2, 3],
+    [1, 5, 8, 4, 7, 6, 5, 3, 1],
+    [3, 2, 1],
+    [1, 1, 5]
+  ];
+
+  function buildSimulation(inputNums) {
+    const nums = inputNums.slice();
+    const n = nums.length;
+    const steps = [];
+
+    function snap(opts) {
+      steps.push({
+        nums: nums.slice(),
+        n,
+        i: opts.i ?? null,
+        j: opts.j ?? null,
+        left: opts.left ?? null,
+        right: opts.right ?? null,
+        phase: opts.phase,
+        activeLine: opts.activeLine,
+        explanation: opts.explanation,
+        highlights: opts.highlights || {},
+        isDone: Boolean(opts.isDone)
+      });
+    }
+
+    let i = n - 2;
+    snap({ phase: "Phase 1: Find Pivot i", activeLine: 4, i, explanation: `Initialize n = ${n}, i = n - 2 = ${i}. Scan leftward to find first nums[i] < nums[i + 1].` });
+
+    while (i >= 0 && nums[i] >= nums[i + 1]) {
+      snap({
+        phase: "Phase 1: Find Pivot i",
+        activeLine: 5,
+        i,
+        explanation: `nums[${i}] (${nums[i]}) >= nums[${i + 1}] (${nums[i + 1]}), still non-increasing suffix. Decrement i.`
+      });
+      i -= 1;
+    }
+
+    if (i >= 0) {
+      snap({
+        phase: "Phase 1: Pivot Found",
+        activeLine: 8,
+        i,
+        highlights: { [i]: "pivot" },
+        explanation: `Found pivot at i = ${i} where nums[${i}] (${nums[i]}) < nums[${i + 1}] (${nums[i + 1]}).`
+      });
+
+      let j = n - 1;
+      snap({
+        phase: "Phase 2: Find Successor j",
+        activeLine: 9,
+        i, j,
+        highlights: { [i]: "pivot", [j]: "swap" },
+        explanation: `Start j = n - 1 = ${j}. Scan leftward for smallest value strictly greater than nums[${i}] (${nums[i]}).`
+      });
+
+      while (nums[j] <= nums[i]) {
+        snap({
+          phase: "Phase 2: Find Successor j",
+          activeLine: 10,
+          i, j,
+          highlights: { [i]: "pivot", [j]: "swap" },
+          explanation: `nums[${j}] (${nums[j]}) <= nums[${i}] (${nums[i]}), decrement j.`
+        });
+        j -= 1;
+      }
+
+      snap({
+        phase: "Phase 2: Swap Pivot & Successor",
+        activeLine: 12,
+        i, j,
+        highlights: { [i]: "pivot", [j]: "swap" },
+        explanation: `Found j = ${j} (nums[${j}] = ${nums[j]} > ${nums[i]}). Swap nums[${i}] and nums[${j}].`
+      });
+
+      [nums[i], nums[j]] = [nums[j], nums[i]];
+      snap({
+        phase: "Phase 2: Swapped",
+        activeLine: 12,
+        i, j,
+        highlights: { [i]: "done", [j]: "done" },
+        explanation: `After swap: nums[${i}] = ${nums[i]}, nums[${j}] = ${nums[j]}. Suffix [${i + 1}..${n - 1}] remains descending.`
+      });
+    } else {
+      snap({
+        phase: "Phase 1: No Pivot (Entire Array Descending)",
+        activeLine: 8,
+        i,
+        explanation: `i = -1: array is in descending order (largest permutation). Skip swap and reverse entire array.`
+      });
+    }
+
+    let left = i + 1;
+    let right = n - 1;
+    snap({
+      phase: "Phase 3: Reverse Suffix",
+      activeLine: 14,
+      i, left, right,
+      explanation: `Initialize left = i + 1 = ${left}, right = n - 1 = ${right} to reverse suffix into ascending order.`
+    });
+
+    while (left < right) {
+      snap({
+        phase: "Phase 3: Reverse Suffix",
+        activeLine: 16,
+        i, left, right,
+        highlights: { [left]: "swap", [right]: "swap" },
+        explanation: `left (${left}) < right (${right}): swap nums[${left}] (${nums[left]}) and nums[${right}] (${nums[right]}).`
+      });
+      [nums[left], nums[right]] = [nums[right], nums[left]];
+      left += 1;
+      right -= 1;
+      snap({
+        phase: "Phase 3: Reverse Suffix",
+        activeLine: 18,
+        i, left, right,
+        highlights: { [left - 1]: "done", [right + 1]: "done" },
+        explanation: `Swapped! Advance left -> ${left}, right -> ${right}.`
+      });
+    }
+
+    const doneMap = {};
+    for (let k = 0; k < n; k++) doneMap[k] = "done";
+    snap({
+      phase: "Complete",
+      activeLine: 15,
+      i, left, right,
+      highlights: doneMap,
+      isDone: true,
+      explanation: `Reversal complete (left >= right). Next permutation in-place: [${nums.join(", ")}].`
+    });
+
+    return { steps };
+  }
+
+  let sim = buildSimulation(PRESETS[0]);
+  let stepIdx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const resetBtn = document.getElementById("resetBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const playBtn = document.getElementById("playBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const speedSlider = document.getElementById("speedSlider");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+  const phaseBanner = document.getElementById("phaseBanner");
+  const barsRow = document.getElementById("barsRow");
+  const vN = document.getElementById("vN");
+  const vI = document.getElementById("vI");
+  const vJ = document.getElementById("vJ");
+  const vLR = document.getElementById("vLR");
+  const vNums = document.getElementById("vNums");
+  const explanationBox = document.getElementById("explanationBox");
+  const codePanel = document.getElementById("codePanel");
+
+  function renderCode(activeLine) {
+    codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      const cls = ln === activeLine ? "code-line active" : "code-line";
+      const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `<div class="${cls}"><span class="ln">${ln}</span><span>${escaped || " "}</span></div>`;
+    }).join("");
+  }
+
+  function render() {
+    const s = sim.steps[stepIdx];
+    stepCounter.textContent = `Step ${stepIdx + 1} / ${sim.steps.length}`;
+    prevBtn.disabled = stepIdx === 0;
+    nextBtn.disabled = stepIdx === sim.steps.length - 1;
+
+    phaseBanner.textContent = s.phase;
+    vN.textContent = s.n;
+    vI.textContent = s.i === null ? "—" : s.i;
+    vJ.textContent = s.j === null ? "—" : s.j;
+    vLR.textContent = s.left === null ? "—" : `${s.left} / ${s.right}`;
+    vNums.textContent = `[${s.nums.join(", ")}]`;
+    explanationBox.textContent = s.explanation;
+    renderCode(s.activeLine);
+
+    const maxVal = Math.max(1, ...s.nums);
+    barsRow.innerHTML = s.nums.map((val, idx) => {
+      const tags = [];
+      if (s.i === idx) tags.push(`<span class="ptr-tag tag-i">i</span>`);
+      if (s.j === idx) tags.push(`<span class="ptr-tag tag-j">j</span>`);
+      if (s.left === idx) tags.push(`<span class="ptr-tag tag-l">L</span>`);
+      if (s.right === idx) tags.push(`<span class="ptr-tag tag-r">R</span>`);
+
+      let cls = s.highlights[idx] || "";
+      if (!cls && s.i !== null && idx > s.i && !s.isDone) cls = "suffix";
+      const h = Math.max(24, Math.round((val / maxVal) * 110));
+
+      return `
+        <div class="bar-col">
+          <div class="ptr-tags">${tags.join("")}</div>
+          <div class="bar ${cls}" style="height:${h}px;">${val}</div>
+          <div class="cell-val ${cls}">${val}</div>
+          <div class="cell-idx">[${idx}]</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; playBtn.textContent = "Play"; }
+  }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (stepIdx >= sim.steps.length - 1) stepIdx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); }
+      else stopPlay();
+    }, Number(speedSlider.value));
+  }
+
+  presetSelect.addEventListener("change", () => {
+    stopPlay();
+    sim = buildSimulation(PRESETS[Number(presetSelect.value)]);
+    stepIdx = 0;
+    render();
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+  prevBtn.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+  nextBtn.addEventListener("click", () => { stopPlay(); if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); } });
+  playBtn.addEventListener("click", togglePlay);
+  speedSlider.addEventListener("input", () => {
+    speedLabel.textContent = `${speedSlider.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  window.__SIM_CHECK__ = () => PRESETS.map(p => buildSimulation(p).steps.length);
+  render();
+})();
+</script>
+</body>
+</html>

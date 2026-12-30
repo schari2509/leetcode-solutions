@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>739. Daily Temperatures — Visualization</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --sky: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; min-height: 100vh; padding: 20px; }
+    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+    header.card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    h1 { font-size: 1.25rem; font-weight: 700; }
+    .badge { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid; }
+    .badge-medium { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+    .complexity-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { font-family: var(--mono); font-size: 0.78rem; padding: 4px 10px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--text-dim); }
+    .pill strong { color: var(--text); }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .presets, .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .label-sm { font-size: 0.78rem; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    button {
+      background: var(--surface-alt); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; font-weight: 500; cursor: pointer;
+      transition: all 0.15s ease; font-family: var(--sans);
+    }
+    button:hover:not(:disabled) { border-color: var(--sky); color: var(--sky); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.active { background: rgba(56, 189, 248, 0.16); border-color: var(--sky); color: var(--sky); }
+    button.primary { background: rgba(16, 185, 129, 0.16); border-color: var(--emerald); color: var(--emerald); }
+    .speed-wrap { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-dim); }
+    input[type="range"] { accent-color: var(--sky); cursor: pointer; width: 90px; }
+    .step-counter { font-family: var(--mono); font-size: 0.82rem; background: var(--surface-alt); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; min-width: 96px; text-align: center; }
+
+    .main-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+    .left-col, .right-col { display: flex; flex-direction: column; gap: 16px; }
+    .section-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.76rem; color: var(--text-dim); text-transform: none; letter-spacing: 0; font-weight: 500; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    .stage-split { display: grid; grid-template-columns: 1fr 190px; gap: 14px; align-items: start; }
+    @media (max-width: 680px) { .stage-split { grid-template-columns: 1fr; } }
+    .bars-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 12px 10px;
+    }
+    .bars-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 185px;
+      padding-top: 20px;
+    }
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      min-width: 34px;
+    }
+    .bar-val { font-family: var(--mono); font-size: 0.74rem; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+    .bar-fill {
+      width: 100%;
+      max-width: 44px;
+      border-radius: 6px 6px 2px 2px;
+      background: #334155;
+      border: 2px solid #475569;
+      transition: all 0.2s ease;
+    }
+    .bar-fill.in-stack { background: rgba(129, 140, 248, 0.32); border-color: var(--indigo); }
+    .bar-fill.active { background: rgba(56, 189, 248, 0.35); border-color: var(--sky); }
+    .bar-fill.popped { background: rgba(16, 185, 129, 0.35); border-color: var(--emerald); }
+    .bar-fill.resolved { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.5); }
+    .bar-idx { font-family: var(--mono); font-size: 0.7rem; color: var(--text-muted); margin-top: 6px; }
+    .bar-ans {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-top: 3px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      min-width: 28px;
+      text-align: center;
+    }
+    .bar-ans.updated { border-color: var(--emerald); color: var(--emerald); }
+
+    .stack-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      min-height: 235px;
+      display: flex;
+      flex-direction: column;
+    }
+    .sub-label { font-family: var(--mono); font-size: 0.76rem; color: var(--text-dim); display: flex; justify-content: space-between; }
+    .stack-items {
+      flex: 1;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .stack-item {
+      background: rgba(129, 140, 248, 0.16);
+      border: 1px solid var(--indigo);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+    }
+    .stack-item.top { border-color: var(--amber); background: rgba(245, 158, 11, 0.15); }
+    .stack-empty { color: var(--text-muted); font-family: var(--mono); font-size: 0.78rem; margin: auto; }
+
+    .explanation-box { background: var(--surface-alt); border-left: 3px solid var(--sky); border-radius: 8px; padding: 12px 14px; font-size: 0.92rem; }
+    .var-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; }
+    .var-item { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .var-item.changed { border-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+    .var-name { font-family: var(--mono); font-size: 0.74rem; color: var(--text-dim); }
+    .var-val { font-family: var(--mono); font-size: 0.9rem; font-weight: 600; margin-top: 2px; word-break: break-word; }
+
+    .code-panel { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 0; font-family: var(--mono); font-size: 0.78rem; overflow-x: auto; }
+    .code-line { display: flex; padding: 2px 12px; white-space: pre; border-left: 3px solid transparent; }
+    .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+    .ln { color: var(--text-muted); width: 26px; flex-shrink: 0; user-select: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div class="title-group">
+        <h1>739. Daily Temperatures</h1>
+        <span class="badge badge-medium">Medium</span>
+      </div>
+      <div class="complexity-group">
+        <span class="pill">Time: <strong>O(n)</strong></span>
+        <span class="pill">Space: <strong>O(n)</strong></span>
+      </div>
+    </header>
+
+    <section class="card toolbar">
+      <div class="presets">
+        <span class="label-sm">Preset:</span>
+        <div id="presetBtns" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+      </div>
+      <div class="controls">
+        <button id="btnReset">Reset</button>
+        <button id="btnPrev">Prev</button>
+        <button id="btnPlay" class="primary">Play</button>
+        <button id="btnNext">Next</button>
+        <div class="speed-wrap">
+          <span>Speed</span>
+          <input id="speedSlider" type="range" min="150" max="1600" step="50" value="800" />
+        </div>
+        <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div class="left-col">
+        <section class="card">
+          <div class="section-title">
+            <span>Temperatures Bars &amp; Monotonic Decreasing Stack</span>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:var(--sky)"></span>currIndex</span>
+              <span class="legend-item"><span class="dot" style="background:var(--indigo)"></span>In monoStack</span>
+              <span class="legend-item"><span class="dot" style="background:var(--emerald)"></span>Popped / Warmer Found</span>
+            </div>
+          </div>
+          <div class="stage-split">
+            <div class="bars-box">
+              <div id="barsStage" class="bars-row"></div>
+              <div style="font-family:var(--mono);font-size:0.72rem;color:var(--text-muted);margin-top:8px;">Top row: index | Bottom badge: answer[index] (wait days)</div>
+            </div>
+            <div class="stack-box">
+              <div class="sub-label"><span>monoStack</span><span>(top ↑)</span></div>
+              <div id="stackStage" class="stack-items"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">Step Explanation</div>
+          <div id="explanation" class="explanation-box"></div>
+        </section>
+      </div>
+
+      <div class="right-col">
+        <section class="card">
+          <div class="section-title">Live Variables</div>
+          <div id="varInspector" class="var-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">Python Solution</div>
+          <div id="codePanel" class="code-panel"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CODE_LINES = [
+      "class Solution:",
+      "    def dailyTemperatures(self, temperatures: list[int]) -> list[int]:",
+      "        n = len(temperatures)",
+      "        answer = [0] * n",
+      "        monoStack: list[int] = []",
+      "",
+      "        for currIndex in range(n):",
+      "            currTemp = temperatures[currIndex]",
+      "            while monoStack and currTemp > temperatures[monoStack[-1]]:",
+      "                prevIndex = monoStack.pop()",
+      "                answer[prevIndex] = currIndex - prevIndex",
+      "            monoStack.append(currIndex)",
+      "",
+      "        return answer"
+    ];
+
+    const PRESETS = [
+      { name: "Example 1: [73, 74, 75, 71, 69, 72, 76, 73]", temperatures: [73, 74, 75, 71, 69, 72, 76, 73] },
+      { name: "Example 2: Rising [30, 40, 50, 60]", temperatures: [30, 40, 50, 60] },
+      { name: "Edge: Falling [80, 75, 70, 65]", temperatures: [80, 75, 70, 65] }
+    ];
+
+    function buildSteps(temperatures) {
+      const steps = [];
+      const n = temperatures.length;
+      const answer = Array(n).fill(0);
+      const monoStack = [];
+
+      const snap = (opts) => {
+        steps.push({
+          temperatures: [...temperatures],
+          n,
+          answer: [...answer],
+          monoStack: [...monoStack],
+          currIndex: opts.currIndex ?? null,
+          currTemp: opts.currTemp ?? null,
+          prevIndex: opts.prevIndex ?? null,
+          activeLines: opts.activeLines || [],
+          changedVars: opts.changedVars || [],
+          explanation: opts.explanation
+        });
+      };
+
+      snap({
+        activeLines: [3, 4, 5],
+        changedVars: ["n", "answer", "monoStack"],
+        explanation: `Initialize n = ${n}, answer = [${answer.join(", ")}], and empty monotonic decreasing stack monoStack = [].`
+      });
+
+      for (let currIndex = 0; currIndex < n; currIndex++) {
+        const currTemp = temperatures[currIndex];
+        snap({
+          currIndex, currTemp,
+          activeLines: [7, 8],
+          changedVars: ["currIndex", "currTemp"],
+          explanation: `Day ${currIndex}: currTemp = temperatures[${currIndex}] = ${currTemp}. Compare against top of monoStack.`
+        });
+
+        while (monoStack.length > 0 && currTemp > temperatures[monoStack[monoStack.length - 1]]) {
+          const prevIndex = monoStack.pop();
+          answer[prevIndex] = currIndex - prevIndex;
+          snap({
+            currIndex, currTemp, prevIndex,
+            activeLines: [9, 10, 11],
+            changedVars: ["prevIndex", "monoStack", "answer"],
+            explanation: `${currTemp} > temperatures[${prevIndex}] (${temperatures[prevIndex]}): Pop prevIndex = ${prevIndex} and set answer[${prevIndex}] = ${currIndex} - ${prevIndex} = ${answer[prevIndex]} day(s).`
+          });
+        }
+
+        monoStack.push(currIndex);
+        snap({
+          currIndex, currTemp,
+          activeLines: [12],
+          changedVars: ["monoStack"],
+          explanation: `Push currIndex = ${currIndex} (temp ${currTemp}) onto monoStack to wait for a warmer future day.`
+        });
+      }
+
+      snap({
+        activeLines: [14],
+        changedVars: [],
+        explanation: `All days processed! Any remaining indices in monoStack never see a warmer day, keeping 0. Return answer = [${answer.join(", ")}].`
+      });
+
+      return steps;
+    }
+
+    let steps = [];
+    let stepIdx = 0;
+    let timer = null;
+
+    const presetBtns = document.getElementById("presetBtns");
+    const barsStage = document.getElementById("barsStage");
+    const stackStage = document.getElementById("stackStage");
+    const explanationEl = document.getElementById("explanation");
+    const varInspectorEl = document.getElementById("varInspector");
+    const codePanelEl = document.getElementById("codePanel");
+    const stepCounterEl = document.getElementById("stepCounter");
+    const btnReset = document.getElementById("btnReset");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnPlay = document.getElementById("btnPlay");
+    const btnNext = document.getElementById("btnNext");
+    const speedSlider = document.getElementById("speedSlider");
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function render() {
+      const s = steps[stepIdx];
+      stepCounterEl.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+      btnPrev.disabled = stepIdx === 0;
+      btnNext.disabled = stepIdx === steps.length - 1;
+
+      const minT = Math.min(...s.temperatures) - 10;
+      const maxT = Math.max(...s.temperatures);
+      const span = Math.max(10, maxT - minT);
+
+      barsStage.innerHTML = s.temperatures.map((t, idx) => {
+        const pct = Math.round(((t - minT) / span) * 110) + 25;
+        let cls = "bar-fill";
+        if (s.prevIndex === idx) cls += " popped";
+        else if (s.currIndex === idx) cls += " active";
+        else if (s.monoStack.includes(idx)) cls += " in-stack";
+        else if (s.answer[idx] > 0) cls += " resolved";
+
+        return `
+          <div class="bar-col">
+            <div class="bar-val">${t}°</div>
+            <div class="${cls}" style="height:${pct}px"></div>
+            <div class="bar-idx">${idx}</div>
+            <div class="bar-ans ${s.answer[idx] > 0 ? "updated" : ""}">${s.answer[idx]}</div>
+          </div>
+        `;
+      }).join("");
+
+      if (s.monoStack.length === 0) {
+        stackStage.innerHTML = `<div class="stack-empty">[ empty ]</div>`;
+      } else {
+        stackStage.innerHTML = s.monoStack.map((idx, pos) => {
+          const isTop = pos === s.monoStack.length - 1;
+          return `<div class="stack-item ${isTop ? "top" : ""}"><span>idx: ${idx}</span><span>${s.temperatures[idx]}°</span></div>`;
+        }).join("");
+      }
+
+      explanationEl.textContent = s.explanation;
+
+      const vars = [
+        { name: "n", val: s.n },
+        { name: "currIndex", val: s.currIndex === null ? "None" : s.currIndex },
+        { name: "currTemp", val: s.currTemp === null ? "None" : s.currTemp },
+        { name: "prevIndex", val: s.prevIndex === null ? "None" : s.prevIndex },
+        { name: "monoStack", val: `[${s.monoStack.join(", ")}]` },
+        { name: "answer", val: `[${s.answer.join(", ")}]` }
+      ];
+      varInspectorEl.innerHTML = vars.map(v => `
+        <div class="var-item ${s.changedVars.includes(v.name) ? "changed" : ""}">
+          <div class="var-name">${v.name}</div>
+          <div class="var-val">${escapeHtml(v.val)}</div>
+        </div>
+      `).join("");
+
+      codePanelEl.innerHTML = CODE_LINES.map((line, idx) => {
+        const ln = idx + 1;
+        return `<div class="code-line ${s.activeLines.includes(ln) ? "active" : ""}"><span class="ln">${ln}</span><span>${escapeHtml(line)}</span></div>`;
+      }).join("");
+    }
+
+    function stopPlay() {
+      if (timer) { clearInterval(timer); timer = null; }
+      btnPlay.textContent = "Play";
+    }
+
+    function togglePlay() {
+      if (timer) { stopPlay(); return; }
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      btnPlay.textContent = "Pause";
+      const delay = 1750 - Number(speedSlider.value);
+      timer = setInterval(() => {
+        if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+        else stopPlay();
+      }, delay);
+    }
+
+    function loadPreset(idx) {
+      stopPlay();
+      steps = buildSteps(PRESETS[idx].temperatures);
+      stepIdx = 0;
+      Array.from(presetBtns.children).forEach((b, i) => b.classList.toggle("active", i === idx));
+      render();
+    }
+
+    PRESETS.forEach((p, idx) => {
+      const btn = document.createElement("button");
+      btn.textContent = p.name;
+      btn.addEventListener("click", () => loadPreset(idx));
+      presetBtns.appendChild(btn);
+    });
+
+    btnReset.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+    btnPrev.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+    btnNext.addEventListener("click", () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } });
+    btnPlay.addEventListener("click", togglePlay);
+    speedSlider.addEventListener("input", () => { if (timer) { stopPlay(); togglePlay(); } });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      if (e.key === "ArrowLeft") btnPrev.click();
+      else if (e.key === "ArrowRight") btnNext.click();
+      else if (e.key === " ") { e.preventDefault(); btnPlay.click(); }
+      else if (e.key.toLowerCase() === "r") btnReset.click();
+    });
+
+    loadPreset(0);
+  </script>
+</body>
+</html>

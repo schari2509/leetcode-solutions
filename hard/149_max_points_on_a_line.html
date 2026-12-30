@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>149. Max Points on a Line — Visualization</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --indigo: #818cf8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      padding: 16px 20px 28px;
+    }
+    .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .title-row h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid;
+    }
+    .badge-hard { color: #fda4af; background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.4); }
+    .badge-meta { color: #cbd5e1; background: rgba(51, 65, 85, 0.45); border-color: var(--border); font-family: var(--mono); }
+    .preset-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: #273549;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 13px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover:not(:disabled) { background: #334155; border-color: #475569; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc; }
+    button.primary:hover:not(:disabled) { background: rgba(56, 189, 248, 0.28); }
+    .slider-wrap { display: flex; align-items: center; gap: 8px; }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+    .step-counter {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+    .col { display: flex; flex-direction: column; gap: 14px; }
+    .section-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.74rem; text-transform: none; letter-spacing: 0; font-weight: 500; }
+    .legend-item { display: flex; align-items: center; gap: 5px; color: var(--muted); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .stage-split {
+      display: grid;
+      grid-template-columns: 1.25fr 0.9fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 720px) { .stage-split { grid-template-columns: 1fr; } }
+
+    .svg-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    svg { width: 100%; height: auto; max-height: 370px; display: block; }
+
+    .slope-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 370px;
+      overflow-y: auto;
+    }
+    .slope-panel-header { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .slope-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+    .slope-row.active-slope {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.14);
+    }
+    .slope-row.best-slope {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+    }
+    .slope-val { color: var(--text); font-weight: 600; }
+    .slope-count { color: var(--accent); font-weight: 700; }
+
+    .points-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .pt-chip {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+    }
+    .pt-chip.anchor { border-color: var(--amber); color: #fcd34d; background: rgba(245, 158, 11, 0.14); }
+    .pt-chip.active-j { border-color: var(--accent); color: #7dd3fc; background: rgba(56, 189, 248, 0.14); }
+    .pt-chip.collinear { border-color: var(--emerald); color: #6ee7b7; background: rgba(16, 185, 129, 0.14); }
+    .pt-chip.visited { border-color: rgba(129, 140, 248, 0.45); color: #c7d2fe; background: rgba(129, 140, 248, 0.08); }
+
+    .explanation-box {
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 11px 13px;
+    }
+    .var-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .var-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 0.79rem;
+    }
+    .var-name { color: var(--muted); font-size: 0.72rem; margin-bottom: 2px; }
+    .var-val { color: var(--text); font-weight: 600; word-break: break-word; }
+    .var-val.highlight { color: var(--emerald); }
+
+    .code-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 0;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      overflow-x: auto;
+    }
+    .code-line {
+      display: flex;
+      padding: 1.5px 12px;
+      white-space: pre;
+    }
+    .code-line.active-line {
+      background: rgba(56, 189, 248, 0.18);
+      border-left: 3px solid var(--accent);
+      padding-left: 9px;
+    }
+    .ln {
+      color: #64748b;
+      width: 26px;
+      flex-shrink: 0;
+      user-select: none;
+      text-align: right;
+      margin-right: 12px;
+    }
+    .code-text { color: #e2e8f0; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div>
+      <div class="title-row">
+        <h1>149. Max Points on a Line</h1>
+        <span class="badge badge-hard">Hard</span>
+        <span class="badge badge-meta">Time: O(n²)</span>
+        <span class="badge badge-meta">Space: O(n)</span>
+      </div>
+    </div>
+    <div class="preset-row">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="btn-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="btn-group">
+      <div class="slider-wrap">
+        <label for="speedSlider">Speed:</label>
+        <input id="speedSlider" type="range" min="0.5" max="3" step="0.25" value="1" />
+        <span id="speedLabel" style="font-family: var(--mono); font-size: 0.8rem; color: var(--muted);">1.00x</span>
+      </div>
+      <div id="stepCounter" class="step-counter">Step 1 / 1</div>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>2D Plane &amp; Slope Counts</span>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background: var(--amber);"></span>Anchor (i)</span>
+            <span class="legend-item"><span class="dot" style="background: var(--accent);"></span>Target (j)</span>
+            <span class="legend-item"><span class="dot" style="background: var(--emerald);"></span>Same Slope / Best</span>
+            <span class="legend-item"><span class="dot" style="background: var(--indigo);"></span>Checked</span>
+          </div>
+        </div>
+        <div class="stage-split">
+          <div class="svg-box">
+            <svg id="planeSvg" viewBox="0 0 420 360" aria-label="2D scatter plot"></svg>
+          </div>
+          <div class="slope-panel" id="slopePanel"></div>
+        </div>
+        <div class="points-strip" id="pointsStrip"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div class="explanation-box" id="explanationBox"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live State Inspector</div>
+        <div class="var-grid" id="varGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Implementation (Exact)</div>
+        <div class="code-panel" id="codePanel"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CODE_LINES = [
+  "class Solution:",
+  "    def calculateSlope(self, a, b) -> float:",
+  "        delY = b[1] - a[1]",
+  "        delX = b[0] - a[0]",
+  "        if delX == 0:",
+  "            return float('inf')",
+  "        return delY / delX",
+  "",
+  "    def maxPoints(self, points: list[list[int]]) -> int:",
+  "        globalSlopeCount = 0",
+  "        if len(points) == 1:",
+  "            return 1",
+  "        for i in range(len(points) - 1):",
+  "            anchor = points[i]",
+  "            slopeCounts = defaultdict(float)",
+  "            for j in range(i + 1, len(points)):",
+  "                slope = self.calculateSlope(anchor, points[j])",
+  "                slopeCounts[slope] += 1",
+  "            maxSlope = max(slopeCounts.values()) + 1",
+  "            if maxSlope > globalSlopeCount:",
+  "                globalSlopeCount = maxSlope",
+  "        return int(globalSlopeCount)"
+];
+
+const PRESETS = [
+  {
+    name: "Example 1: Collinear Diagonal (3 pts)",
+    points: [[1, 1], [2, 2], [3, 3]]
+  },
+  {
+    name: "Example 2: 6 Points (Max 4)",
+    points: [[1, 1], [3, 2], [5, 3], [4, 1], [2, 3], [1, 4]]
+  },
+  {
+    name: "Edge Case: Vertical Line (delX == 0)",
+    points: [[2, 1], [2, 4], [2, -2], [0, 1], [4, 1]]
+  },
+  {
+    name: "Edge Case: Single Point (n = 1)",
+    points: [[3, 2]]
+  }
+];
+
+function calculateSlope(a, b) {
+  const delY = b[1] - a[1];
+  const delX = b[0] - a[0];
+  if (delX === 0) {
+    return { key: "inf", num: Infinity, delY, delX, display: "float('inf')" };
+  }
+  const raw = delY / delX;
+  const normalized = Object.is(raw, -0) ? 0 : raw;
+  const key = Number.isInteger(normalized) ? String(normalized) : normalized.toFixed(6);
+  const display = Number.isInteger(normalized) ? String(normalized) : normalized.toFixed(3);
+  return { key, num: normalized, delY, delX, display };
+}
+
+function generateSteps(points) {
+  const steps = [];
+  const cloneMap = (m) => Object.assign({}, m);
+
+  steps.push({
+    activeLines: [10],
+    i: null,
+    j: null,
+    anchor: null,
+    delX: null,
+    delY: null,
+    slope: null,
+    slopeCounts: {},
+    maxSlope: null,
+    globalSlopeCount: 0,
+    activeSlopeKey: null,
+    bestSlopeKey: null,
+    bestLinePoints: [],
+    explanation: `Initialize globalSlopeCount = 0 for ${points.length} point(s).`
+  });
+
+  if (points.length === 1) {
+    steps.push({
+      activeLines: [11, 12],
+      i: 0,
+      j: null,
+      anchor: points[0],
+      delX: null,
+      delY: null,
+      slope: null,
+      slopeCounts: {},
+      maxSlope: 1,
+      globalSlopeCount: 1,
+      activeSlopeKey: null,
+      bestSlopeKey: null,
+      bestLinePoints: [0],
+      explanation: `len(points) == 1, so return 1 immediately.`
+    });
+    return steps;
+  }
+
+  let globalSlopeCount = 0;
+  let globalBestLine = [];
+
+  for (let i = 0; i < points.length - 1; i++) {
+    const anchor = points[i];
+    const slopeCounts = {};
+    const slopeGroups = {};
+
+    steps.push({
+      activeLines: [13, 14, 15],
+      i,
+      j: null,
+      anchor: [...anchor],
+      delX: null,
+      delY: null,
+      slope: null,
+      slopeCounts: cloneMap(slopeCounts),
+      maxSlope: null,
+      globalSlopeCount,
+      activeSlopeKey: null,
+      bestSlopeKey: null,
+      bestLinePoints: [...globalBestLine],
+      explanation: `Start outer iteration i = ${i}. Set anchor = [${anchor[0]}, ${anchor[1]}] and initialize empty slopeCounts map.`
+    });
+
+    for (let j = i + 1; j < points.length; j++) {
+      const target = points[j];
+      const s = calculateSlope(anchor, target);
+      slopeCounts[s.key] = (slopeCounts[s.key] || 0) + 1;
+      if (!slopeGroups[s.key]) slopeGroups[s.key] = [i];
+      slopeGroups[s.key].push(j);
+
+      steps.push({
+        activeLines: s.delX === 0 ? [3, 4, 5, 6, 16, 17, 18] : [3, 4, 7, 16, 17, 18],
+        i,
+        j,
+        anchor: [...anchor],
+        delX: s.delX,
+        delY: s.delY,
+        slope: s.display,
+        slopeCounts: cloneMap(slopeCounts),
+        maxSlope: null,
+        globalSlopeCount,
+        activeSlopeKey: s.key,
+        bestSlopeKey: null,
+        activeGroup: [...slopeGroups[s.key]],
+        bestLinePoints: [...globalBestLine],
+        explanation: s.delX === 0
+          ? `Pair (i=${i}, j=${j}): anchor [${anchor}] -> point [${target}]. delX = 0, so calculateSlope returns float('inf'). slopeCounts['inf'] becomes ${slopeCounts[s.key]}.`
+          : `Pair (i=${i}, j=${j}): anchor [${anchor}] -> point [${target}]. delY = ${s.delY}, delX = ${s.delX}, slope = ${s.display}. slopeCounts[${s.display}] becomes ${slopeCounts[s.key]}.`
+      });
+    }
+
+    let bestKey = null;
+    let bestVal = -1;
+    for (const [k, v] of Object.entries(slopeCounts)) {
+      if (v > bestVal) {
+        bestVal = v;
+        bestKey = k;
+      }
+    }
+    const maxSlope = bestVal + 1;
+    const improved = maxSlope > globalSlopeCount;
+    if (improved) {
+      globalSlopeCount = maxSlope;
+      globalBestLine = [...slopeGroups[bestKey]];
+    }
+
+    steps.push({
+      activeLines: improved ? [19, 20, 21] : [19, 20],
+      i,
+      j: null,
+      anchor: [...anchor],
+      delX: null,
+      delY: null,
+      slope: bestKey === "inf" ? "float('inf')" : bestKey,
+      slopeCounts: cloneMap(slopeCounts),
+      maxSlope,
+      globalSlopeCount,
+      activeSlopeKey: null,
+      bestSlopeKey: bestKey,
+      activeGroup: [...slopeGroups[bestKey]],
+      bestLinePoints: [...globalBestLine],
+      explanation: improved
+        ? `Anchor i = ${i} complete. maxSlope = ${bestVal} + 1 = ${maxSlope} (for slope ${bestKey}), which beats previous globalSlopeCount. Update globalSlopeCount = ${globalSlopeCount}.`
+        : `Anchor i = ${i} complete. maxSlope = ${bestVal} + 1 = ${maxSlope} (for slope ${bestKey}), which does not exceed globalSlopeCount = ${globalSlopeCount}.`
+    });
+  }
+
+  steps.push({
+    activeLines: [22],
+    i: null,
+    j: null,
+    anchor: null,
+    delX: null,
+    delY: null,
+    slope: null,
+    slopeCounts: {},
+    maxSlope: null,
+    globalSlopeCount,
+    activeSlopeKey: null,
+    bestSlopeKey: null,
+    bestLinePoints: [...globalBestLine],
+    explanation: `All anchor points checked. Return int(globalSlopeCount) = ${globalSlopeCount}.`
+  });
+
+  return steps;
+}
+
+let currentPresetIdx = 0;
+let steps = [];
+let currentStep = 0;
+let timerId = null;
+let speed = 1;
+
+const presetSelect = document.getElementById("presetSelect");
+const btnReset = document.getElementById("btnReset");
+const btnPrev = document.getElementById("btnPrev");
+const btnPlay = document.getElementById("btnPlay");
+const btnNext = document.getElementById("btnNext");
+const speedSlider = document.getElementById("speedSlider");
+const speedLabel = document.getElementById("speedLabel");
+const stepCounter = document.getElementById("stepCounter");
+const planeSvg = document.getElementById("planeSvg");
+const slopePanel = document.getElementById("slopePanel");
+const pointsStrip = document.getElementById("pointsStrip");
+const explanationBox = document.getElementById("explanationBox");
+const varGrid = document.getElementById("varGrid");
+const codePanel = document.getElementById("codePanel");
+
+PRESETS.forEach((p, idx) => {
+  const opt = document.createElement("option");
+  opt.value = idx;
+  opt.textContent = p.name;
+  presetSelect.appendChild(opt);
+});
+
+function renderCode(activeLines) {
+  const activeSet = new Set(activeLines || []);
+  codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+    const ln = idx + 1;
+    const cls = activeSet.has(ln) ? "code-line active-line" : "code-line";
+    const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return `<div class="${cls}"><span class="ln">${ln}</span><span class="code-text">${escaped || " "}</span></div>`;
+  }).join("");
+}
+
+function renderSvg(points, st) {
+  const W = 420, H = 360, PAD = 42;
+  let minX = Math.min(...points.map(p => p[0]));
+  let maxX = Math.max(...points.map(p => p[0]));
+  let minY = Math.min(...points.map(p => p[1]));
+  let maxY = Math.max(...points.map(p => p[1]));
+  minX = Math.min(minX - 1, 0);
+  maxX = Math.max(maxX + 1, 1);
+  minY = Math.min(minY - 1, 0);
+  maxY = Math.max(maxY + 1, 1);
+  const spanX = Math.max(1, maxX - minX);
+  const spanY = Math.max(1, maxY - minY);
+
+  const sx = (x) => PAD + ((x - minX) / spanX) * (W - 2 * PAD);
+  const sy = (y) => H - PAD - ((y - minY) / spanY) * (H - 2 * PAD);
+
+  let html = "";
+  for (let gx = Math.ceil(minX); gx <= Math.floor(maxX); gx++) {
+    const x = sx(gx);
+    const isAxis = gx === 0;
+    html += `<line x1="${x}" y1="${PAD}" x2="${x}" y2="${H - PAD}" stroke="${isAxis ? '#475569' : '#1e293b'}" stroke-width="${isAxis ? 1.5 : 1}" />`;
+    html += `<text x="${x}" y="${H - PAD + 16}" fill="#64748b" font-size="10" font-family="monospace" text-anchor="middle">${gx}</text>`;
+  }
+  for (let gy = Math.ceil(minY); gy <= Math.floor(maxY); gy++) {
+    const y = sy(gy);
+    const isAxis = gy === 0;
+    html += `<line x1="${PAD}" y1="${y}" x2="${W - PAD}" y2="${y}" stroke="${isAxis ? '#475569' : '#1e293b'}" stroke-width="${isAxis ? 1.5 : 1}" />`;
+    html += `<text x="${PAD - 10}" y="${y + 3}" fill="#64748b" font-size="10" font-family="monospace" text-anchor="end">${gy}</text>`;
+  }
+
+  // Draw global best line if finished or available
+  if (st.bestLinePoints && st.bestLinePoints.length >= 2) {
+    const pts = st.bestLinePoints.map(idx => points[idx]);
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const p1 = pts[0], p2 = pts[pts.length - 1];
+    html += `<line x1="${sx(p1[0])}" y1="${sy(p1[1])}" x2="${sx(p2[0])}" y2="${sy(p2[1])}" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5,4" opacity="0.65" />`;
+  }
+
+  // Draw active group line
+  if (st.activeGroup && st.activeGroup.length >= 2) {
+    const pts = st.activeGroup.map(idx => points[idx]);
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const p1 = pts[0], p2 = pts[pts.length - 1];
+    html += `<line x1="${sx(p1[0])}" y1="${sy(p1[1])}" x2="${sx(p2[0])}" y2="${sy(p2[1])}" stroke="${st.bestSlopeKey ? '#10b981' : '#38bdf8'}" stroke-width="3" opacity="0.85" />`;
+  } else if (st.i !== null && st.j !== null) {
+    const a = points[st.i], b = points[st.j];
+    html += `<line x1="${sx(a[0])}" y1="${sy(a[1])}" x2="${sx(b[0])}" y2="${sy(b[1])}" stroke="#38bdf8" stroke-width="2.5" />`;
+  }
+
+  const activeGrpSet = new Set(st.activeGroup || []);
+  const bestSet = new Set(st.bestLinePoints || []);
+
+  points.forEach((pt, idx) => {
+    const cx = sx(pt[0]), cy = sy(pt[1]);
+    let fill = "#64748b", stroke = "#94a3b8", r = 6;
+    if (st.i !== null && idx < st.i) {
+      fill = "#4f46e5"; stroke = "#818cf8";
+    }
+    if (bestSet.has(idx) && st.i === null && currentStep === steps.length - 1) {
+      fill = "#10b981"; stroke = "#6ee7b7"; r = 7.5;
+    }
+    if (activeGrpSet.has(idx)) {
+      fill = "#10b981"; stroke = "#6ee7b7"; r = 7;
+    }
+    if (idx === st.j) {
+      fill = "#38bdf8"; stroke = "#bae6fd"; r = 8;
+    }
+    if (idx === st.i) {
+      fill = "#f59e0b"; stroke = "#fde68a"; r = 8.5;
+    }
+    html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2" />`;
+    html += `<text x="${cx + 10}" y="${cy - 8}" fill="#e2e8f0" font-size="11" font-family="monospace" font-weight="600">p${idx}(${pt[0]},${pt[1]})</text>`;
+  });
+
+  planeSvg.innerHTML = html;
+}
+
+function renderSlopeCounts(st) {
+  const entries = Object.entries(st.slopeCounts || {});
+  let html = `<div class="slope-panel-header">slopeCounts (anchor ${st.i !== null ? 'p' + st.i : '-'})</div>`;
+  if (entries.length === 0) {
+    html += `<div style="color: var(--muted); font-family: var(--mono); font-size: 0.78rem; padding: 6px 0;">{ } (empty)</div>`;
+  } else {
+    entries.forEach(([k, v]) => {
+      const isAct = st.activeSlopeKey === k;
+      const isBest = st.bestSlopeKey === k;
+      const cls = isBest ? "slope-row best-slope" : isAct ? "slope-row active-slope" : "slope-row";
+      const label = k === "inf" ? "float('inf')" : k;
+      html += `<div class="${cls}"><span class="slope-val">slope: ${label}</span><span class="slope-count">count: ${v}</span></div>`;
+    });
+  }
+  slopePanel.innerHTML = html;
+}
+
+function renderPointsStrip(points, st) {
+  const activeGrpSet = new Set(st.activeGroup || []);
+  const bestSet = new Set(st.bestLinePoints || []);
+  pointsStrip.innerHTML = points.map((p, idx) => {
+    let cls = "pt-chip";
+    if (idx === st.i) cls += " anchor";
+    else if (idx === st.j) cls += " active-j";
+    else if (activeGrpSet.has(idx) || (st.i === null && currentStep === steps.length - 1 && bestSet.has(idx))) cls += " collinear";
+    else if (st.i !== null && idx < st.i) cls += " visited";
+    return `<span class="${cls}">p${idx}: [${p[0]}, ${p[1]}]</span>`;
+  }).join("");
+}
+
+function renderVars(st) {
+  const items = [
+    { name: "i (anchor idx)", val: st.i !== null ? st.i : "None" },
+    { name: "j (target idx)", val: st.j !== null ? st.j : "None" },
+    { name: "anchor", val: st.anchor ? `[${st.anchor[0]}, ${st.anchor[1]}]` : "None" },
+    { name: "delY / delX", val: st.delY !== null ? `${st.delY} / ${st.delX}` : "None" },
+    { name: "slope", val: st.slope !== null ? st.slope : "None" },
+    { name: "maxSlope", val: st.maxSlope !== null ? st.maxSlope : "None" },
+    { name: "globalSlopeCount", val: st.globalSlopeCount, hl: true },
+    { name: "slopeCounts size", val: Object.keys(st.slopeCounts || {}).length }
+  ];
+  varGrid.innerHTML = items.map(it =>
+    `<div class="var-item"><div class="var-name">${it.name}</div><div class="var-val ${it.hl ? 'highlight' : ''}">${it.val}</div></div>`
+  ).join("");
+}
+
+function render() {
+  const points = PRESETS[currentPresetIdx].points;
+  const st = steps[currentStep];
+  stepCounter.textContent = `Step ${currentStep + 1} / ${steps.length}`;
+  btnPrev.disabled = currentStep === 0;
+  btnNext.disabled = currentStep === steps.length - 1;
+  btnPlay.textContent = timerId ? "Pause" : "Play";
+
+  renderSvg(points, st);
+  renderSlopeCounts(st);
+  renderPointsStrip(points, st);
+  explanationBox.textContent = st.explanation;
+  renderVars(st);
+  renderCode(st.activeLines);
+}
+
+function stopPlay() {
+  if (timerId) {
+    clearInterval(timerId);
+    timerId = null;
+    btnPlay.textContent = "Play";
+  }
+}
+
+function togglePlay() {
+  if (timerId) {
+    stopPlay();
+  } else {
+    if (currentStep >= steps.length - 1) currentStep = 0;
+    timerId = setInterval(() => {
+      if (currentStep < steps.length - 1) {
+        currentStep++;
+        render();
+      } else {
+        stopPlay();
+        render();
+      }
+    }, Math.round(950 / speed));
+    btnPlay.textContent = "Pause";
+  }
+}
+
+function loadPreset(idx) {
+  stopPlay();
+  currentPresetIdx = idx;
+  steps = generateSteps(PRESETS[idx].points);
+  currentStep = 0;
+  render();
+}
+
+presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+btnReset.addEventListener("click", () => { stopPlay(); currentStep = 0; render(); });
+btnPrev.addEventListener("click", () => { stopPlay(); if (currentStep > 0) { currentStep--; render(); } });
+btnNext.addEventListener("click", () => { stopPlay(); if (currentStep < steps.length - 1) { currentStep++; render(); } });
+btnPlay.addEventListener("click", togglePlay);
+speedSlider.addEventListener("input", (e) => {
+  speed = Number(e.target.value);
+  speedLabel.textContent = speed.toFixed(2) + "x";
+  if (timerId) { stopPlay(); togglePlay(); }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "SELECT") return;
+  if (e.key === "ArrowRight") btnNext.click();
+  else if (e.key === "ArrowLeft") btnPrev.click();
+  else if (e.key === " ") { e.preventDefault(); togglePlay(); }
+  else if (e.key.toLowerCase() === "r") btnReset.click();
+});
+
+loadPreset(0);
+</script>
+</body>
+</html>

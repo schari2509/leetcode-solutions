@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>560. Subarray Sum Equals K — Visualization</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --sky: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; min-height: 100vh; padding: 20px; }
+    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+    header.card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    h1 { font-size: 1.25rem; font-weight: 700; }
+    .badge { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid; }
+    .badge-medium { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+    .complexity-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { font-family: var(--mono); font-size: 0.78rem; padding: 4px 10px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--text-dim); }
+    .pill strong { color: var(--text); }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .presets, .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .label-sm { font-size: 0.78rem; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    button {
+      background: var(--surface-alt); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; font-weight: 500; cursor: pointer;
+      transition: all 0.15s ease; font-family: var(--sans);
+    }
+    button:hover:not(:disabled) { border-color: var(--sky); color: var(--sky); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.active { background: rgba(56, 189, 248, 0.16); border-color: var(--sky); color: var(--sky); }
+    button.primary { background: rgba(16, 185, 129, 0.16); border-color: var(--emerald); color: var(--emerald); }
+    .speed-wrap { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-dim); }
+    input[type="range"] { accent-color: var(--sky); cursor: pointer; width: 90px; }
+    .step-counter { font-family: var(--mono); font-size: 0.82rem; background: var(--surface-alt); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; min-width: 96px; text-align: center; }
+
+    .main-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+    .left-col, .right-col { display: flex; flex-direction: column; gap: 16px; }
+    .section-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.76rem; color: var(--text-dim); text-transform: none; letter-spacing: 0; font-weight: 500; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    .cells-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+    .cell {
+      min-width: 66px; flex: 1; max-width: 100px;
+      background: var(--surface-alt); border: 2px solid var(--border); border-radius: 10px;
+      padding: 10px 6px; text-align: center; transition: all 0.2s ease;
+    }
+    .cell.prefix-covered { border-color: rgba(129, 140, 248, 0.5); background: rgba(129, 140, 248, 0.08); }
+    .cell.active { border-color: var(--sky); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+    .cell-idx { font-family: var(--mono); font-size: 0.7rem; color: var(--text-muted); }
+    .cell-val { font-family: var(--mono); font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+
+    .formula-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: center;
+    }
+    @media (max-width: 560px) { .formula-box { grid-template-columns: 1fr; } }
+    .f-label { font-family: var(--mono); font-size: 0.72rem; color: var(--text-dim); }
+    .f-val { font-family: var(--mono); font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+
+    .map-table { display: flex; flex-wrap: wrap; gap: 8px; }
+    .map-entry {
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 11px; font-family: var(--mono); font-size: 0.82rem;
+      display: flex; gap: 8px; align-items: center;
+    }
+    .map-entry.queried { border-color: var(--emerald); background: rgba(16, 185, 129, 0.16); }
+    .map-entry.updated { border-color: var(--amber); background: rgba(245, 158, 11, 0.14); }
+    .map-k { color: var(--text-dim); }
+    .map-v { color: var(--text); font-weight: 700; }
+
+    .explanation-box { background: var(--surface-alt); border-left: 3px solid var(--sky); border-radius: 8px; padding: 12px 14px; font-size: 0.92rem; }
+    .var-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; }
+    .var-item { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .var-item.changed { border-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+    .var-name { font-family: var(--mono); font-size: 0.74rem; color: var(--text-dim); }
+    .var-val { font-family: var(--mono); font-size: 0.9rem; font-weight: 600; margin-top: 2px; word-break: break-word; }
+
+    .code-panel { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 0; font-family: var(--mono); font-size: 0.78rem; overflow-x: auto; }
+    .code-line { display: flex; padding: 2px 12px; white-space: pre; border-left: 3px solid transparent; }
+    .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+    .ln { color: var(--text-muted); width: 26px; flex-shrink: 0; user-select: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div class="title-group">
+        <h1>560. Subarray Sum Equals K</h1>
+        <span class="badge badge-medium">Medium</span>
+      </div>
+      <div class="complexity-group">
+        <span class="pill">Time: <strong>O(n)</strong></span>
+        <span class="pill">Space: <strong>O(n)</strong></span>
+      </div>
+    </header>
+
+    <section class="card toolbar">
+      <div class="presets">
+        <span class="label-sm">Preset:</span>
+        <div id="presetBtns" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+      </div>
+      <div class="controls">
+        <button id="btnReset">Reset</button>
+        <button id="btnPrev">Prev</button>
+        <button id="btnPlay" class="primary">Play</button>
+        <button id="btnNext">Next</button>
+        <div class="speed-wrap">
+          <span>Speed</span>
+          <input id="speedSlider" type="range" min="150" max="1600" step="50" value="800" />
+        </div>
+        <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div class="left-col">
+        <section class="card">
+          <div class="section-title">
+            <span>Prefix Sum &amp; prefixCounts Hash Map</span>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:var(--sky)"></span>Current num</span>
+              <span class="legend-item"><span class="dot" style="background:var(--emerald)"></span>Matched (currentSum - k)</span>
+              <span class="legend-item"><span class="dot" style="background:var(--amber)"></span>Updated currentSum</span>
+            </div>
+          </div>
+          <div id="arrayStage" class="cells-row"></div>
+          <div id="formulaStage" class="formula-box"></div>
+          <div class="section-title" style="margin-bottom:8px;"><span>prefixCounts { prefixSum : frequency }</span></div>
+          <div id="mapStage" class="map-table"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">Step Explanation</div>
+          <div id="explanation" class="explanation-box"></div>
+        </section>
+      </div>
+
+      <div class="right-col">
+        <section class="card">
+          <div class="section-title">Live Variables</div>
+          <div id="varInspector" class="var-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">Python Solution</div>
+          <div id="codePanel" class="code-panel"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CODE_LINES = [
+      "class Solution:",
+      "    def subarraySum(self, nums: list[int], k: int) -> int:",
+      "        prefixCounts = {0: 1}",
+      "        currentSum = 0",
+      "        total = 0",
+      "",
+      "        for num in nums:",
+      "            currentSum += num",
+      "            if prefixCounts.get(currentSum - k) is not None:",
+      "                total += prefixCounts.get(currentSum - k)",
+      "            prefixCounts[currentSum] = prefixCounts.get(currentSum, 0) + 1",
+      "",
+      "        return total"
+    ];
+
+    const PRESETS = [
+      { name: "Example 1: [1, 1, 1], k=2", nums: [1, 1, 1], k: 2 },
+      { name: "Example 2: [1, 2, 3], k=3", nums: [1, 2, 3], k: 3 },
+      { name: "Edge: Negatives & 0 [1, -1, 0], k=0", nums: [1, -1, 0], k: 0 }
+    ];
+
+    function buildSteps(nums, k) {
+      const steps = [];
+      const prefixCounts = { 0: 1 };
+      let currentSum = 0;
+      let total = 0;
+
+      const snap = (opts) => {
+        steps.push({
+          nums: [...nums],
+          k,
+          prefixCounts: { ...prefixCounts },
+          currentSum,
+          total,
+          idx: opts.idx ?? null,
+          num: opts.num ?? null,
+          queriedKey: opts.queriedKey ?? null,
+          updatedKey: opts.updatedKey ?? null,
+          matchCount: opts.matchCount ?? 0,
+          activeLines: opts.activeLines || [],
+          changedVars: opts.changedVars || [],
+          explanation: opts.explanation
+        });
+      };
+
+      snap({
+        activeLines: [3, 4, 5],
+        changedVars: ["prefixCounts", "currentSum", "total"],
+        explanation: `Initialize prefixCounts = {0: 1} (empty prefix has sum 0 once), currentSum = 0, total = 0, target k = ${k}.`
+      });
+
+      for (let i = 0; i < nums.length; i++) {
+        const num = nums[i];
+        currentSum += num;
+        const need = currentSum - k;
+        const foundCount = Object.prototype.hasOwnProperty.call(prefixCounts, need) ? prefixCounts[need] : 0;
+
+        if (foundCount > 0) {
+          total += foundCount;
+        }
+
+        snap({
+          idx: i,
+          num,
+          queriedKey: foundCount > 0 ? need : null,
+          matchCount: foundCount,
+          activeLines: foundCount > 0 ? [7, 8, 9, 10] : [7, 8, 9],
+          changedVars: foundCount > 0 ? ["num", "currentSum", "total"] : ["num", "currentSum"],
+          explanation: foundCount > 0
+            ? `num = ${num}: currentSum = ${currentSum}. Look up currentSum - k = ${currentSum} - ${k} = ${need} in prefixCounts → found ${foundCount} time(s)! Add ${foundCount} to total → ${total}.`
+            : `num = ${num}: currentSum = ${currentSum}. Look up currentSum - k = ${currentSum} - ${k} = ${need} in prefixCounts → not present (0 matches).`
+        });
+
+        prefixCounts[currentSum] = (prefixCounts[currentSum] || 0) + 1;
+        snap({
+          idx: i,
+          num,
+          updatedKey: currentSum,
+          activeLines: [11],
+          changedVars: ["prefixCounts"],
+          explanation: `Record currentSum (${currentSum}) in prefixCounts: prefixCounts[${currentSum}] = ${prefixCounts[currentSum]}.`
+        });
+      }
+
+      snap({
+        activeLines: [13],
+        changedVars: [],
+        explanation: `All elements processed! Return total = ${total} subarray(s) summing to k = ${k}.`
+      });
+
+      return steps;
+    }
+
+    let steps = [];
+    let stepIdx = 0;
+    let timer = null;
+
+    const presetBtns = document.getElementById("presetBtns");
+    const arrayStage = document.getElementById("arrayStage");
+    const formulaStage = document.getElementById("formulaStage");
+    const mapStage = document.getElementById("mapStage");
+    const explanationEl = document.getElementById("explanation");
+    const varInspectorEl = document.getElementById("varInspector");
+    const codePanelEl = document.getElementById("codePanel");
+    const stepCounterEl = document.getElementById("stepCounter");
+    const btnReset = document.getElementById("btnReset");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnPlay = document.getElementById("btnPlay");
+    const btnNext = document.getElementById("btnNext");
+    const speedSlider = document.getElementById("speedSlider");
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function render() {
+      const s = steps[stepIdx];
+      stepCounterEl.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+      btnPrev.disabled = stepIdx === 0;
+      btnNext.disabled = stepIdx === steps.length - 1;
+
+      arrayStage.innerHTML = s.nums.map((val, i) => {
+        let cls = "cell";
+        if (s.idx !== null && i < s.idx) cls += " prefix-covered";
+        if (s.idx === i) cls += " active";
+        return `
+          <div class="${cls}">
+            <div class="cell-idx">nums[${i}]</div>
+            <div class="cell-val">${val}</div>
+          </div>
+        `;
+      }).join("");
+
+      const need = s.currentSum - s.k;
+      formulaStage.innerHTML = `
+        <div>
+          <div class="f-label">currentSum</div>
+          <div class="f-val" style="color:var(--sky)">${s.currentSum}</div>
+        </div>
+        <div>
+          <div class="f-label">currentSum - k (${s.currentSum} - ${s.k})</div>
+          <div class="f-val" style="color:${s.matchCount > 0 ? 'var(--emerald)' : 'var(--text)'}">${s.idx === null ? "—" : need}</div>
+        </div>
+        <div>
+          <div class="f-label">total subarrays</div>
+          <div class="f-val" style="color:var(--emerald)">${s.total}</div>
+        </div>
+      `;
+
+      const keys = Object.keys(s.prefixCounts).map(Number).sort((a, b) => a - b);
+      mapStage.innerHTML = keys.map(key => {
+        let cls = "map-entry";
+        if (s.queriedKey === key) cls += " queried";
+        else if (s.updatedKey === key) cls += " updated";
+        return `<div class="${cls}"><span class="map-k">${key}:</span><span class="map-v">${s.prefixCounts[key]}</span></div>`;
+      }).join("");
+
+      explanationEl.textContent = s.explanation;
+
+      const vars = [
+        { name: "k", val: s.k },
+        { name: "num", val: s.num === null ? "None" : s.num },
+        { name: "currentSum", val: s.currentSum },
+        { name: "total", val: s.total },
+        { name: "prefixCounts", val: JSON.stringify(s.prefixCounts) }
+      ];
+      varInspectorEl.innerHTML = vars.map(v => `
+        <div class="var-item ${s.changedVars.includes(v.name) ? "changed" : ""}">
+          <div class="var-name">${v.name}</div>
+          <div class="var-val">${escapeHtml(v.val)}</div>
+        </div>
+      `).join("");
+
+      codePanelEl.innerHTML = CODE_LINES.map((line, idx) => {
+        const ln = idx + 1;
+        return `<div class="code-line ${s.activeLines.includes(ln) ? "active" : ""}"><span class="ln">${ln}</span><span>${escapeHtml(line)}</span></div>`;
+      }).join("");
+    }
+
+    function stopPlay() {
+      if (timer) { clearInterval(timer); timer = null; }
+      btnPlay.textContent = "Play";
+    }
+
+    function togglePlay() {
+      if (timer) { stopPlay(); return; }
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      btnPlay.textContent = "Pause";
+      const delay = 1750 - Number(speedSlider.value);
+      timer = setInterval(() => {
+        if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+        else stopPlay();
+      }, delay);
+    }
+
+    function loadPreset(idx) {
+      stopPlay();
+      const p = PRESETS[idx];
+      steps = buildSteps(p.nums, p.k);
+      stepIdx = 0;
+      Array.from(presetBtns.children).forEach((b, i) => b.classList.toggle("active", i === idx));
+      render();
+    }
+
+    PRESETS.forEach((p, idx) => {
+      const btn = document.createElement("button");
+      btn.textContent = p.name;
+      btn.addEventListener("click", () => loadPreset(idx));
+      presetBtns.appendChild(btn);
+    });
+
+    btnReset.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+    btnPrev.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+    btnNext.addEventListener("click", () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } });
+    btnPlay.addEventListener("click", togglePlay);
+    speedSlider.addEventListener("input", () => { if (timer) { stopPlay(); togglePlay(); } });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      if (e.key === "ArrowLeft") btnPrev.click();
+      else if (e.key === "ArrowRight") btnNext.click();
+      else if (e.key === " ") { e.preventDefault(); btnPlay.click(); }
+      else if (e.key.toLowerCase() === "r") btnReset.click();
+    });
+
+    loadPreset(0);
+  </script>
+</body>
+</html>

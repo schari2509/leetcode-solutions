@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>36. Valid Sudoku — LeetCode Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card-alt: #0b1220; --border: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --amber: #f59e0b;
+    --green: #22c55e; --red: #ef4444; --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.35rem; font-weight: 700; color: #f8fafc; }
+  .badge { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-medium { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .complexity { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+  .complexity span strong { color: var(--accent); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; }
+  select:hover, button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #e0f2fe; font-weight: 600; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); min-width: 95px; text-align: right; }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+  .main-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+  @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+
+  .phase-pill {
+    display: inline-block; font-family: var(--mono); font-size: 0.8rem; padding: 4px 10px; border-radius: 6px;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35); color: #7dd3fc; margin-bottom: 12px;
+  }
+
+  .board-wrap {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 14px;
+    display: flex; justify-content: center; overflow-x: auto;
+  }
+  .sudoku-grid {
+    display: grid; grid-template-columns: repeat(9, 38px); grid-template-rows: repeat(9, 38px);
+    border: 2px solid #64748b; background: #0f172a;
+  }
+  .s-cell {
+    display: grid; place-items: center; font-family: var(--mono); font-size: 0.95rem; font-weight: 700;
+    border-right: 1px solid #1e293b; border-bottom: 1px solid #1e293b; color: #cbd5e1;
+    transition: background 0.15s;
+  }
+  .s-cell.b-right { border-right: 2px solid #64748b; }
+  .s-cell.b-bottom { border-bottom: 2px solid #64748b; }
+  .s-cell.empty { color: #334155; font-weight: 400; }
+  .s-cell.in-row { background: rgba(56, 189, 248, 0.1); }
+  .s-cell.in-col { background: rgba(167, 139, 250, 0.1); }
+  .s-cell.in-box { background: rgba(56, 189, 248, 0.14); }
+  .s-cell.active-row { background: rgba(245, 158, 11, 0.28); color: #fef3c7; outline: 2px solid var(--amber); outline-offset: -2px; }
+  .s-cell.active-col { background: rgba(167, 139, 250, 0.28); color: #f3e8ff; outline: 2px solid var(--purple); outline-offset: -2px; }
+  .s-cell.conflict { background: rgba(239, 68, 68, 0.35) !important; color: #fee2e2 !important; outline: 2px solid var(--red) !important; outline-offset: -2px; }
+  .s-cell.valid-done { background: rgba(34, 197, 94, 0.15); }
+
+  .sets-panel {
+    margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  }
+  @media (max-width: 640px) { .sets-panel { grid-template-columns: 1fr; } }
+  .set-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); }
+  .set-title { font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+  .set-pills { display: flex; flex-wrap: wrap; gap: 4px; min-height: 24px; }
+  .digit-pill { padding: 1px 7px; border-radius: 4px; font-size: 0.78rem; background: #1e293b; border: 1px solid #475569; color: #e2e8f0; }
+  .digit-pill.dup { background: rgba(239, 68, 68, 0.25); border-color: var(--red); color: #fecaca; }
+
+  .inspector-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .var-box { background: var(--card-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); }
+  .var-name { font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-size: 0.9rem; color: #f8fafc; font-weight: 600; margin-top: 2px; }
+
+  .explanation {
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 8px; padding: 12px; font-size: 0.9rem; color: #e0f2fe; margin-bottom: 12px; min-height: 64px;
+  }
+  .code-panel { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 0; font-family: var(--mono); font-size: 0.72rem; overflow-x: auto; max-height: 310px; overflow-y: auto; }
+  .code-line { display: flex; padding: 1.5px 12px; white-space: pre; color: #cbd5e1; }
+  .code-line.active { background: rgba(245, 158, 11, 0.18); border-left: 3px solid var(--amber); padding-left: 9px; color: #fef3c7; }
+  .ln { color: #64748b; width: 26px; flex-shrink: 0; user-select: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>36. Valid Sudoku</h1>
+      <span class="badge badge-medium">Medium</span>
+    </div>
+    <div class="complexity">
+      <span>Time: <strong>O(1)</strong> (9x9 fixed)</span>
+      <span>Space: <strong>O(1)</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect">
+        <option value="0">Example 1: Valid Partial Board (True)</option>
+        <option value="1">Example 2: Col Duplicate '8' (False)</option>
+        <option value="2">Edge: Sub-Box Duplicate '5' (False in Pass 2)</option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="resetBtn">Reset</button>
+      <button id="prevBtn">Prev</button>
+      <button id="playBtn" class="primary">Play</button>
+      <button id="nextBtn">Next</button>
+    </div>
+    <div class="group">
+      <label for="speedSlider">Speed</label>
+      <input id="speedSlider" type="range" min="100" max="1200" step="50" value="350">
+      <span id="speedLabel" class="step-counter" style="min-width:56px;text-align:left;color:var(--muted);">350ms</span>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="section-title">9x9 Sudoku Board &amp; Validation Sets</div>
+      <div class="phase-pill" id="phasePill">Pass 1: Validate Rows &amp; Columns</div>
+      <div class="board-wrap">
+        <div class="sudoku-grid" id="sudokuGrid"></div>
+      </div>
+      <div class="sets-panel">
+        <div class="set-card"><div class="set-title">rowSet</div><div class="set-pills" id="rowSetPills"></div></div>
+        <div class="set-card"><div class="set-title">colSet</div><div class="set-pills" id="colSetPills"></div></div>
+        <div class="set-card"><div class="set-title">boxSet</div><div class="set-pills" id="boxSetPills"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Live State Inspector</div>
+      <div class="inspector-grid">
+        <div class="var-box"><div class="var-name">Pass / Indices</div><div class="var-val" id="vIdx">i=0, j=0</div></div>
+        <div class="var-box"><div class="var-name">Return</div><div class="var-val" id="vRet">—</div></div>
+        <div class="var-box"><div class="var-name">rowCell / colCell</div><div class="var-val" id="vRowColCells">—</div></div>
+        <div class="var-box"><div class="var-name">box (boxRow, boxCol) / cell</div><div class="var-val" id="vBoxCell">—</div></div>
+      </div>
+
+      <div class="section-title" style="margin-bottom:4px;">Step Explanation</div>
+      <div class="explanation" id="explanationBox"></div>
+
+      <div class="section-title" style="margin-bottom:4px;">Python Solution</div>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const CODE_LINES = [
+    "class Solution:",
+    "    def isValidSudoku(self, board: list[list[str]]) -> bool:",
+    "        for i in range(9):",
+    "            rowSet = set()",
+    "            colSet = set()",
+    "            for j in range(9):",
+    "                rowCell = board[i][j]",
+    "                if rowCell != '.':",
+    "                    if rowCell in rowSet: return False",
+    "                    rowSet.add(rowCell)",
+    "                colCell = board[j][i]",
+    "                if colCell != '.':",
+    "                    if colCell in colSet: return False",
+    "                    colSet.add(colCell)",
+    "        for boxRow in (0, 3, 6):",
+    "            for boxCol in (0, 3, 6):",
+    "                boxSet = set()",
+    "                for r in range(boxRow, boxRow + 3):",
+    "                    for c in range(boxCol, boxCol + 3):",
+    "                        cell = board[r][c]",
+    "                        if cell == '.': continue",
+    "                        if cell in boxSet: return False",
+    "                        boxSet.add(cell)",
+    "        return True"
+  ];
+
+  const BOARD_VALID = [
+    ["5","3",".",".","7",".",".",".","."],
+    ["6",".",".","1","9","5",".",".","."],
+    [".","9","8",".",".",".",".","6","."],
+    ["8",".",".",".","6",".",".",".","3"],
+    ["4",".",".","8",".","3",".",".","1"],
+    ["7",".",".",".","2",".",".",".","6"],
+    [".","6",".",".",".",".","2","8","."],
+    [".",".",".","4","1","9",".",".","5"],
+    [".",".",".",".","8",".",".","7","9"]
+  ];
+  const BOARD_COL_DUP = BOARD_VALID.map(r => r.slice());
+  BOARD_COL_DUP[0][0] = "8";
+
+  const BOARD_BOX_DUP = Array.from({ length: 9 }, () => Array(9).fill("."));
+  BOARD_BOX_DUP[0][0] = "5";
+  BOARD_BOX_DUP[1][1] = "5";
+  BOARD_BOX_DUP[0][4] = "7";
+  BOARD_BOX_DUP[4][4] = "3";
+  BOARD_BOX_DUP[7][7] = "9";
+
+  const PRESETS = [BOARD_VALID, BOARD_COL_DUP, BOARD_BOX_DUP];
+
+  function buildSimulation(board) {
+    const steps = [];
+    function snap(s) { steps.push({ board, ...s }); }
+
+    snap({
+      pass: 1, phaseText: "Pass 1: Validate Rows & Columns",
+      i: 0, j: null, boxRow: null, boxCol: null, r: null, c: null,
+      rowSet: [], colSet: [], boxSet: [],
+      rowCell: "—", colCell: "—", cell: "—",
+      activeRowCell: null, activeColCell: null, conflictCell: null, dupDigit: null,
+      retVal: "—", activeLine: 3,
+      explanation: "Start Pass 1: iterate i from 0 to 8 to validate row i and column i simultaneously."
+    });
+
+    for (let i = 0; i < 9; i++) {
+      const rowSet = [];
+      const colSet = [];
+      snap({
+        pass: 1, phaseText: `Pass 1: Row ${i} & Col ${i}`,
+        i, j: null, boxRow: null, boxCol: null, r: null, c: null,
+        rowSet: rowSet.slice(), colSet: colSet.slice(), boxSet: [],
+        rowCell: "—", colCell: "—", cell: "—",
+        activeRowCell: null, activeColCell: null, conflictCell: null, dupDigit: null,
+        retVal: "—", activeLine: 5,
+        explanation: `i = ${i}: reset rowSet = set() and colSet = set().`
+      });
+
+      for (let j = 0; j < 9; j++) {
+        const rowCell = board[i][j];
+        const colCell = board[j][i];
+        if (rowCell === "." && colCell === ".") continue;
+
+        if (rowCell !== ".") {
+          if (rowSet.includes(rowCell)) {
+            snap({
+              pass: 1, phaseText: `Pass 1: Conflict in Row ${i}!`,
+              i, j, boxRow: null, boxCol: null, r: null, c: null,
+              rowSet: rowSet.slice(), colSet: colSet.slice(), boxSet: [],
+              rowCell, colCell, cell: "—",
+              activeRowCell: [i, j], activeColCell: null, conflictCell: [i, j], dupDigit: rowCell,
+              retVal: "False", activeLine: 9,
+              explanation: `Conflict! rowCell board[${i}][${j}] = "${rowCell}" is already in rowSet. Return False.`
+            });
+            return { steps };
+          }
+          rowSet.push(rowCell);
+        }
+
+        if (colCell !== ".") {
+          if (colSet.includes(colCell)) {
+            snap({
+              pass: 1, phaseText: `Pass 1: Conflict in Col ${i}!`,
+              i, j, boxRow: null, boxCol: null, r: null, c: null,
+              rowSet: rowSet.slice(), colSet: colSet.slice(), boxSet: [],
+              rowCell, colCell, cell: "—",
+              activeRowCell: [i, j], activeColCell: [j, i], conflictCell: [j, i], dupDigit: colCell,
+              retVal: "False", activeLine: 13,
+              explanation: `Conflict! colCell board[${j}][${i}] = "${colCell}" is already in colSet. Return False.`
+            });
+            return { steps };
+          }
+          colSet.push(colCell);
+        }
+
+        snap({
+          pass: 1, phaseText: `Pass 1: Row ${i} & Col ${i}`,
+          i, j, boxRow: null, boxCol: null, r: null, c: null,
+          rowSet: rowSet.slice(), colSet: colSet.slice(), boxSet: [],
+          rowCell, colCell, cell: "—",
+          activeRowCell: rowCell !== "." ? [i, j] : null,
+          activeColCell: colCell !== "." ? [j, i] : null,
+          conflictCell: null, dupDigit: null,
+          retVal: "—", activeLine: colCell !== "." ? 14 : 10,
+          explanation: `j = ${j}: checked rowCell board[${i}][${j}]="${rowCell}" and colCell board[${j}][${i}]="${colCell}".`
+        });
+      }
+    }
+
+    snap({
+      pass: 2, phaseText: "Pass 2: Validate 3x3 Sub-Boxes",
+      i: null, j: null, boxRow: 0, boxCol: 0, r: null, c: null,
+      rowSet: [], colSet: [], boxSet: [],
+      rowCell: "—", colCell: "—", cell: "—",
+      activeRowCell: null, activeColCell: null, conflictCell: null, dupDigit: null,
+      retVal: "—", activeLine: 15,
+      explanation: "All rows and columns passed! Start Pass 2 to check each 3x3 sub-box."
+    });
+
+    for (const boxRow of [0, 3, 6]) {
+      for (const boxCol of [0, 3, 6]) {
+        const boxSet = [];
+        for (let r = boxRow; r < boxRow + 3; r++) {
+          for (let c = boxCol; c < boxCol + 3; c++) {
+            const cell = board[r][c];
+            if (cell === ".") continue;
+            if (boxSet.includes(cell)) {
+              snap({
+                pass: 2, phaseText: `Pass 2: Conflict in Box (${boxRow}, ${boxCol})!`,
+                i: null, j: null, boxRow, boxCol, r, c,
+                rowSet: [], colSet: [], boxSet: boxSet.slice(),
+                rowCell: "—", colCell: "—", cell,
+                activeRowCell: [r, c], activeColCell: null, conflictCell: [r, c], dupDigit: cell,
+                retVal: "False", activeLine: 22,
+                explanation: `Conflict! cell board[${r}][${c}] = "${cell}" is already in boxSet for sub-box (${boxRow},${boxCol}). Return False.`
+              });
+              return { steps };
+            }
+            boxSet.push(cell);
+            snap({
+              pass: 2, phaseText: `Pass 2: Sub-Box (${boxRow}, ${boxCol})`,
+              i: null, j: null, boxRow, boxCol, r, c,
+              rowSet: [], colSet: [], boxSet: boxSet.slice(),
+              rowCell: "—", colCell: "—", cell,
+              activeRowCell: [r, c], activeColCell: null, conflictCell: null, dupDigit: null,
+              retVal: "—", activeLine: 23,
+              explanation: `Added board[${r}][${c}] = "${cell}" to boxSet for sub-box (${boxRow}, ${boxCol}).`
+            });
+          }
+        }
+        if (boxSet.length === 0) {
+          snap({
+            pass: 2, phaseText: `Pass 2: Sub-Box (${boxRow}, ${boxCol})`,
+            i: null, j: null, boxRow, boxCol, r: null, c: null,
+            rowSet: [], colSet: [], boxSet: [],
+            rowCell: "—", colCell: "—", cell: "—",
+            activeRowCell: null, activeColCell: null, conflictCell: null, dupDigit: null,
+            retVal: "—", activeLine: 17,
+            explanation: `Sub-box (${boxRow}, ${boxCol}) has only empty '.' cells — valid.`
+          });
+        }
+      }
+    }
+
+    snap({
+      pass: 3, phaseText: "Complete: Board is Valid!",
+      i: null, j: null, boxRow: null, boxCol: null, r: null, c: null,
+      rowSet: [], colSet: [], boxSet: [],
+      rowCell: "—", colCell: "—", cell: "—",
+      activeRowCell: null, activeColCell: null, conflictCell: null, dupDigit: null,
+      retVal: "True", activeLine: 24,
+      explanation: "All 9 rows, 9 columns, and 9 sub-boxes are duplicate-free. Return True."
+    });
+
+    return { steps };
+  }
+
+  let sim = buildSimulation(PRESETS[0]);
+  let stepIdx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const resetBtn = document.getElementById("resetBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const playBtn = document.getElementById("playBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const speedSlider = document.getElementById("speedSlider");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+  const phasePill = document.getElementById("phasePill");
+  const sudokuGrid = document.getElementById("sudokuGrid");
+  const rowSetPills = document.getElementById("rowSetPills");
+  const colSetPills = document.getElementById("colSetPills");
+  const boxSetPills = document.getElementById("boxSetPills");
+  const vIdx = document.getElementById("vIdx");
+  const vRet = document.getElementById("vRet");
+  const vRowColCells = document.getElementById("vRowColCells");
+  const vBoxCell = document.getElementById("vBoxCell");
+  const explanationBox = document.getElementById("explanationBox");
+  const codePanel = document.getElementById("codePanel");
+
+  function renderCode(activeLine) {
+    codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      const cls = ln === activeLine ? "code-line active" : "code-line";
+      const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `<div class="${cls}"><span class="ln">${ln}</span><span>${escaped || " "}</span></div>`;
+    }).join("");
+  }
+
+  function renderPills(el, arr, dup) {
+    if (!arr.length) { el.innerHTML = `<span style="color:var(--muted);font-size:0.75rem;">{ }</span>`; return; }
+    el.innerHTML = arr.map(d => `<span class="digit-pill ${d === dup ? "dup" : ""}">${d}</span>`).join("");
+  }
+
+  function render() {
+    const s = sim.steps[stepIdx];
+    stepCounter.textContent = `Step ${stepIdx + 1} / ${sim.steps.length}`;
+    prevBtn.disabled = stepIdx === 0;
+    nextBtn.disabled = stepIdx === sim.steps.length - 1;
+
+    phasePill.textContent = s.phaseText;
+    vIdx.textContent = s.pass === 1 ? `i=${s.i}, j=${s.j ?? "—"}` : (s.pass === 2 ? `r=${s.r ?? "—"}, c=${s.c ?? "—"}` : "done");
+    vRet.textContent = s.retVal;
+    vRet.style.color = s.retVal === "False" ? "#f87171" : (s.retVal === "True" ? "#4ade80" : "#f8fafc");
+    vRowColCells.textContent = `${s.rowCell} / ${s.colCell}`;
+    vBoxCell.textContent = s.boxRow === null ? "—" : `(${s.boxRow},${s.boxCol}) / "${s.cell}"`;
+
+    renderPills(rowSetPills, s.rowSet, s.conflictCell && s.pass === 1 && !s.activeColCell ? s.dupDigit : null);
+    renderPills(colSetPills, s.colSet, s.conflictCell && s.activeColCell ? s.dupDigit : null);
+    renderPills(boxSetPills, s.boxSet, s.conflictCell && s.pass === 2 ? s.dupDigit : null);
+
+    let cellsHtml = "";
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const val = s.board[r][c];
+        let cls = "s-cell";
+        if (c === 2 || c === 5) cls += " b-right";
+        if (r === 2 || r === 5) cls += " b-bottom";
+        if (val === ".") cls += " empty";
+        if (s.pass === 1 && s.i !== null) {
+          if (r === s.i) cls += " in-row";
+          if (c === s.i) cls += " in-col";
+        }
+        if (s.pass === 2 && s.boxRow !== null) {
+          if (r >= s.boxRow && r < s.boxRow + 3 && c >= s.boxCol && c < s.boxCol + 3) cls += " in-box";
+        }
+        if (s.pass === 3) cls += " valid-done";
+        if (s.activeRowCell && s.activeRowCell[0] === r && s.activeRowCell[1] === c) cls += " active-row";
+        if (s.activeColCell && s.activeColCell[0] === r && s.activeColCell[1] === c) cls += " active-col";
+        if (s.conflictCell && s.conflictCell[0] === r && s.conflictCell[1] === c) cls += " conflict";
+        cellsHtml += `<div class="${cls}">${val}</div>`;
+      }
+    }
+    sudokuGrid.innerHTML = cellsHtml;
+    explanationBox.textContent = s.explanation;
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; playBtn.textContent = "Play"; }
+  }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (stepIdx >= sim.steps.length - 1) stepIdx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); }
+      else stopPlay();
+    }, Number(speedSlider.value));
+  }
+
+  presetSelect.addEventListener("change", () => {
+    stopPlay();
+    sim = buildSimulation(PRESETS[Number(presetSelect.value)]);
+    stepIdx = 0;
+    render();
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+  prevBtn.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+  nextBtn.addEventListener("click", () => { stopPlay(); if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); } });
+  playBtn.addEventListener("click", togglePlay);
+  speedSlider.addEventListener("input", () => {
+    speedLabel.textContent = `${speedSlider.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  window.__SIM_CHECK__ = () => PRESETS.map(p => buildSimulation(p).steps.length);
+  render();
+})();
+</script>
+</body>
+</html>

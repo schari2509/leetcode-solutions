@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>525. Contiguous Array — Visualization</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --sky: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; min-height: 100vh; padding: 20px; }
+    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+    header.card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    h1 { font-size: 1.25rem; font-weight: 700; }
+    .badge { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid; }
+    .badge-medium { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+    .complexity-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { font-family: var(--mono); font-size: 0.78rem; padding: 4px 10px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--text-dim); }
+    .pill strong { color: var(--text); }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .presets, .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .label-sm { font-size: 0.78rem; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    button {
+      background: var(--surface-alt); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; font-weight: 500; cursor: pointer;
+      transition: all 0.15s ease; font-family: var(--sans);
+    }
+    button:hover:not(:disabled) { border-color: var(--sky); color: var(--sky); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.active { background: rgba(56, 189, 248, 0.16); border-color: var(--sky); color: var(--sky); }
+    button.primary { background: rgba(16, 185, 129, 0.16); border-color: var(--emerald); color: var(--emerald); }
+    .speed-wrap { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-dim); }
+    input[type="range"] { accent-color: var(--sky); cursor: pointer; width: 90px; }
+    .step-counter { font-family: var(--mono); font-size: 0.82rem; background: var(--surface-alt); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; min-width: 96px; text-align: center; }
+
+    .main-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+    .left-col, .right-col { display: flex; flex-direction: column; gap: 16px; }
+    .section-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.76rem; color: var(--text-dim); text-transform: none; letter-spacing: 0; font-weight: 500; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    .cells-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .cell {
+      min-width: 54px; flex: 1; max-width: 80px;
+      background: var(--surface-alt); border: 2px solid var(--border); border-radius: 10px;
+      padding: 8px 5px; text-align: center; transition: all 0.2s ease;
+    }
+    .cell.in-best { border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.08); }
+    .cell.in-match { border-color: var(--emerald); background: rgba(16, 185, 129, 0.16); }
+    .cell.active { border-color: var(--sky); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18); }
+    .cell-idx { font-family: var(--mono); font-size: 0.68rem; color: var(--text-muted); }
+    .cell-val { font-family: var(--mono); font-size: 1.1rem; font-weight: 700; margin: 2px 0; }
+    .cell-delta { font-family: var(--mono); font-size: 0.7rem; font-weight: 600; }
+    .delta-pos { color: var(--sky); }
+    .delta-neg { color: var(--rose); }
+
+    .chart-wrap {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+    svg { width: 100%; height: auto; display: block; }
+
+    .map-table {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .map-entry {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .map-entry.hit { border-color: var(--emerald); background: rgba(16, 185, 129, 0.16); }
+    .map-entry.added { border-color: var(--amber); background: rgba(245, 158, 11, 0.14); }
+    .map-k { color: var(--text-dim); }
+    .map-v { color: var(--text); font-weight: 700; }
+
+    .explanation-box { background: var(--surface-alt); border-left: 3px solid var(--sky); border-radius: 8px; padding: 12px 14px; font-size: 0.92rem; }
+    .var-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; }
+    .var-item { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .var-item.changed { border-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+    .var-name { font-family: var(--mono); font-size: 0.74rem; color: var(--text-dim); }
+    .var-val { font-family: var(--mono); font-size: 0.9rem; font-weight: 600; margin-top: 2px; word-break: break-word; }
+
+    .code-panel { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 0; font-family: var(--mono); font-size: 0.78rem; overflow-x: auto; }
+    .code-line { display: flex; padding: 2px 12px; white-space: pre; border-left: 3px solid transparent; }
+    .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+    .ln { color: var(--text-muted); width: 26px; flex-shrink: 0; user-select: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div class="title-group">
+        <h1>525. Contiguous Array</h1>
+        <span class="badge badge-medium">Medium</span>
+      </div>
+      <div class="complexity-group">
+        <span class="pill">Time: <strong>O(n)</strong></span>
+        <span class="pill">Space: <strong>O(n)</strong></span>
+      </div>
+    </header>
+
+    <section class="card toolbar">
+      <div class="presets">
+        <span class="label-sm">Preset:</span>
+        <div id="presetBtns" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+      </div>
+      <div class="controls">
+        <button id="btnReset">Reset</button>
+        <button id="btnPrev">Prev</button>
+        <button id="btnPlay" class="primary">Play</button>
+        <button id="btnNext">Next</button>
+        <div class="speed-wrap">
+          <span>Speed</span>
+          <input id="speedSlider" type="range" min="150" max="1600" step="50" value="800" />
+        </div>
+        <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div class="left-col">
+        <section class="card">
+          <div class="section-title">
+            <span>Prefix Balance (0 → -1, 1 → +1) &amp; prefixIndices Map</span>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:var(--sky)"></span>Current i</span>
+              <span class="legend-item"><span class="dot" style="background:var(--emerald)"></span>Matched / Best Subarray</span>
+              <span class="legend-item"><span class="dot" style="background:var(--amber)"></span>New Key Stored</span>
+            </div>
+          </div>
+          <div id="arrayStage" class="cells-row"></div>
+          <div class="chart-wrap">
+            <svg id="balanceChart" viewBox="0 0 660 165"></svg>
+          </div>
+          <div class="section-title" style="margin-bottom:8px;"><span>prefixIndices { currentSum : firstIndex }</span></div>
+          <div id="mapStage" class="map-table"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">Step Explanation</div>
+          <div id="explanation" class="explanation-box"></div>
+        </section>
+      </div>
+
+      <div class="right-col">
+        <section class="card">
+          <div class="section-title">Live Variables</div>
+          <div id="varInspector" class="var-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">Python Solution</div>
+          <div id="codePanel" class="code-panel"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CODE_LINES = [
+      "class Solution:",
+      "    def findMaxLength(self, nums: list[int]) -> int:",
+      "        prefixIndices = {0: -1}",
+      "        currentSum = 0",
+      "        maxLength = 0",
+      "",
+      "        for i, num in enumerate(nums):",
+      "            currentSum += 1 if num == 1 else -1",
+      "",
+      "            if currentSum in prefixIndices:",
+      "                maxLength = max(maxLength, i - prefixIndices[currentSum])",
+      "            else:",
+      "                prefixIndices[currentSum] = i",
+      "",
+      "        return maxLength"
+    ];
+
+    const PRESETS = [
+      { name: "Example 1: [0, 1]", nums: [0, 1] },
+      { name: "Example 3: [0, 1, 1, 1, 1, 1, 0, 0, 0]", nums: [0, 1, 1, 1, 1, 1, 0, 0, 0] },
+      { name: "Edge: All Ones [1, 1, 1, 1]", nums: [1, 1, 1, 1] }
+    ];
+
+    function buildSteps(nums) {
+      const steps = [];
+      const prefixIndices = { 0: -1 };
+      let currentSum = 0;
+      let maxLength = 0;
+      const sumHistory = [{ idx: -1, sum: 0 }];
+      let bestRange = null;
+
+      const snap = (opts) => {
+        steps.push({
+          nums: [...nums],
+          prefixIndices: { ...prefixIndices },
+          currentSum,
+          maxLength,
+          i: opts.i ?? null,
+          num: opts.num ?? null,
+          sumHistory: sumHistory.map(p => ({ ...p })),
+          matchRange: opts.matchRange || null,
+          bestRange: bestRange ? [...bestRange] : null,
+          hitKey: opts.hitKey ?? null,
+          addedKey: opts.addedKey ?? null,
+          activeLines: opts.activeLines || [],
+          changedVars: opts.changedVars || [],
+          explanation: opts.explanation
+        });
+      };
+
+      snap({
+        activeLines: [3, 4, 5],
+        changedVars: ["prefixIndices", "currentSum", "maxLength"],
+        explanation: "Initialize prefixIndices = {0: -1} (balance 0 before index 0), currentSum = 0, and maxLength = 0."
+      });
+
+      for (let i = 0; i < nums.length; i++) {
+        const num = nums[i];
+        const delta = num === 1 ? 1 : -1;
+        currentSum += delta;
+        sumHistory.push({ idx: i, sum: currentSum });
+
+        snap({
+          i, num,
+          activeLines: [7, 8],
+          changedVars: ["i", "num", "currentSum"],
+          explanation: `i = ${i}, num = ${num}: Treat ${num} as ${delta > 0 ? "+1" : "-1"}, so currentSum becomes ${currentSum}.`
+        });
+
+        if (Object.prototype.hasOwnProperty.call(prefixIndices, currentSum)) {
+          const prevIdx = prefixIndices[currentSum];
+          const candLen = i - prevIdx;
+          const prevMax = maxLength;
+          maxLength = Math.max(maxLength, candLen);
+          if (candLen > prevMax) bestRange = [prevIdx + 1, i];
+          snap({
+            i, num,
+            hitKey: currentSum,
+            matchRange: [prevIdx + 1, i],
+            activeLines: [10, 11],
+            changedVars: candLen > prevMax ? ["maxLength"] : [],
+            explanation: `currentSum (${currentSum}) already seen at index ${prevIdx}! Subarray [${prevIdx + 1}..${i}] has equal 0s and 1s (length ${i} - (${prevIdx}) = ${candLen}). maxLength = ${maxLength}.`
+          });
+        } else {
+          prefixIndices[currentSum] = i;
+          snap({
+            i, num,
+            addedKey: currentSum,
+            activeLines: [12, 13],
+            changedVars: ["prefixIndices"],
+            explanation: `currentSum (${currentSum}) not in prefixIndices. Record its earliest index: prefixIndices[${currentSum}] = ${i}.`
+          });
+        }
+      }
+
+      snap({
+        activeLines: [15],
+        changedVars: [],
+        explanation: `Traversal complete! Return maxLength = ${maxLength}.`
+      });
+
+      return steps;
+    }
+
+    let steps = [];
+    let stepIdx = 0;
+    let timer = null;
+
+    const presetBtns = document.getElementById("presetBtns");
+    const arrayStage = document.getElementById("arrayStage");
+    const balanceChart = document.getElementById("balanceChart");
+    const mapStage = document.getElementById("mapStage");
+    const explanationEl = document.getElementById("explanation");
+    const varInspectorEl = document.getElementById("varInspector");
+    const codePanelEl = document.getElementById("codePanel");
+    const stepCounterEl = document.getElementById("stepCounter");
+    const btnReset = document.getElementById("btnReset");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnPlay = document.getElementById("btnPlay");
+    const btnNext = document.getElementById("btnNext");
+    const speedSlider = document.getElementById("speedSlider");
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderChart(s) {
+      const n = s.nums.length;
+      const allVals = s.sumHistory.map(p => p.sum);
+      const minY = Math.min(-2, ...allVals) - 0.5;
+      const maxY = Math.max(2, ...allVals) + 0.5;
+      const padL = 42, padR = 20, padT = 18, padB = 26;
+      const w = 660 - padL - padR;
+      const h = 165 - padT - padB;
+      const xOf = (idx) => padL + ((idx + 1) / Math.max(1, n)) * w;
+      const yOf = (val) => padT + ((maxY - val) / (maxY - minY)) * h;
+
+      let svg = "";
+      const yZero = yOf(0);
+      svg += `<line x1="${padL}" y1="${yZero}" x2="${660 - padR}" y2="${yZero}" stroke="#475569" stroke-dasharray="4 4" />`;
+      svg += `<text x="10" y="${yZero + 4}" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="11">0</text>`;
+
+      if (s.matchRange) {
+        const x1 = xOf(s.matchRange[0] - 1);
+        const x2 = xOf(s.matchRange[1]);
+        const ym = yOf(s.currentSum);
+        svg += `<line x1="${x1}" y1="${ym}" x2="${x2}" y2="${ym}" stroke="#10b981" stroke-width="3" stroke-dasharray="5 3" />`;
+      }
+
+      if (s.sumHistory.length > 1) {
+        const pts = s.sumHistory.map(p => `${xOf(p.idx).toFixed(1)},${yOf(p.sum).toFixed(1)}`).join(" ");
+        svg += `<polyline points="${pts}" fill="none" stroke="#38bdf8" stroke-width="2.5" />`;
+      }
+
+      s.sumHistory.forEach((p, idx) => {
+        const cx = xOf(p.idx);
+        const cy = yOf(p.sum);
+        const isLast = idx === s.sumHistory.length - 1;
+        const isMatchStart = s.matchRange && p.idx === s.matchRange[0] - 1;
+        const fill = isMatchStart ? "#10b981" : isLast ? "#38bdf8" : "#818cf8";
+        svg += `<circle cx="${cx}" cy="${cy}" r="${isLast || isMatchStart ? 5 : 3.5}" fill="${fill}" />`;
+        svg += `<text x="${cx}" y="${165 - 6}" text-anchor="middle" fill="#64748b" font-family="ui-monospace, monospace" font-size="10">${p.idx}</text>`;
+      });
+
+      balanceChart.innerHTML = svg;
+    }
+
+    function render() {
+      const s = steps[stepIdx];
+      stepCounterEl.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+      btnPrev.disabled = stepIdx === 0;
+      btnNext.disabled = stepIdx === steps.length - 1;
+
+      arrayStage.innerHTML = s.nums.map((val, idx) => {
+        let cls = "cell";
+        if (s.matchRange && idx >= s.matchRange[0] && idx <= s.matchRange[1]) cls += " in-match";
+        else if (s.bestRange && idx >= s.bestRange[0] && idx <= s.bestRange[1]) cls += " in-best";
+        if (s.i === idx) cls += " active";
+        return `
+          <div class="${cls}">
+            <div class="cell-idx">i=${idx}</div>
+            <div class="cell-val">${val}</div>
+            <div class="cell-delta ${val === 1 ? "delta-pos" : "delta-neg"}">${val === 1 ? "+1" : "-1"}</div>
+          </div>
+        `;
+      }).join("");
+
+      renderChart(s);
+
+      const keys = Object.keys(s.prefixIndices).map(Number).sort((a, b) => a - b);
+      mapStage.innerHTML = keys.map(k => {
+        let cls = "map-entry";
+        if (s.hitKey === k) cls += " hit";
+        else if (s.addedKey === k) cls += " added";
+        return `<div class="${cls}"><span class="map-k">${k}:</span><span class="map-v">${s.prefixIndices[k]}</span></div>`;
+      }).join("");
+
+      explanationEl.textContent = s.explanation;
+
+      const vars = [
+        { name: "i", val: s.i === null ? "None" : s.i },
+        { name: "num", val: s.num === null ? "None" : s.num },
+        { name: "currentSum", val: s.currentSum },
+        { name: "maxLength", val: s.maxLength },
+        { name: "prefixIndices", val: JSON.stringify(s.prefixIndices) }
+      ];
+      varInspectorEl.innerHTML = vars.map(v => `
+        <div class="var-item ${s.changedVars.includes(v.name) ? "changed" : ""}">
+          <div class="var-name">${v.name}</div>
+          <div class="var-val">${escapeHtml(v.val)}</div>
+        </div>
+      `).join("");
+
+      codePanelEl.innerHTML = CODE_LINES.map((line, idx) => {
+        const ln = idx + 1;
+        return `<div class="code-line ${s.activeLines.includes(ln) ? "active" : ""}"><span class="ln">${ln}</span><span>${escapeHtml(line)}</span></div>`;
+      }).join("");
+    }
+
+    function stopPlay() {
+      if (timer) { clearInterval(timer); timer = null; }
+      btnPlay.textContent = "Play";
+    }
+
+    function togglePlay() {
+      if (timer) { stopPlay(); return; }
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      btnPlay.textContent = "Pause";
+      const delay = 1750 - Number(speedSlider.value);
+      timer = setInterval(() => {
+        if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+        else stopPlay();
+      }, delay);
+    }
+
+    function loadPreset(idx) {
+      stopPlay();
+      steps = buildSteps(PRESETS[idx].nums);
+      stepIdx = 0;
+      Array.from(presetBtns.children).forEach((b, i) => b.classList.toggle("active", i === idx));
+      render();
+    }
+
+    PRESETS.forEach((p, idx) => {
+      const btn = document.createElement("button");
+      btn.textContent = p.name;
+      btn.addEventListener("click", () => loadPreset(idx));
+      presetBtns.appendChild(btn);
+    });
+
+    btnReset.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+    btnPrev.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+    btnNext.addEventListener("click", () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } });
+    btnPlay.addEventListener("click", togglePlay);
+    speedSlider.addEventListener("input", () => { if (timer) { stopPlay(); togglePlay(); } });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      if (e.key === "ArrowLeft") btnPrev.click();
+      else if (e.key === "ArrowRight") btnNext.click();
+      else if (e.key === " ") { e.preventDefault(); btnPlay.click(); }
+      else if (e.key.toLowerCase() === "r") btnReset.click();
+    });
+
+    loadPreset(0);
+  </script>
+</body>
+</html>

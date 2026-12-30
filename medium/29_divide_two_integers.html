@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>29. Divide Two Integers — LeetCode Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #0b1220;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --amber: #f59e0b;
+    --green: #22c55e;
+    --red: #ef4444;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.35rem; font-weight: 700; color: #f8fafc; }
+  .badge { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-medium { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .complexity { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+  .complexity span strong { color: var(--accent); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #e0f2fe; font-weight: 600; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); min-width: 95px; text-align: right; }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+  .main-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+
+  .bit-grid {
+    display: grid;
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 640px) { .bit-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+  .bit-cell {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 2px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .bit-cell .b-idx { font-size: 0.65rem; opacity: 0.7; }
+  .bit-cell .b-val { font-weight: 700; font-size: 0.82rem; margin-top: 1px; }
+  .bit-cell.tested { border-color: #475569; color: #94a3b8; }
+  .bit-cell.matched { background: rgba(34, 197, 94, 0.16); border-color: var(--green); color: #86efac; }
+  .bit-cell.active { background: rgba(245, 158, 11, 0.2); border-color: var(--amber); color: #fef3c7; box-shadow: 0 0 0 1px var(--amber); }
+
+  .compare-panel {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: var(--mono);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .math-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(30, 41, 59, 0.55);
+    font-size: 0.84rem;
+  }
+  .math-row strong { color: #f8fafc; }
+  .bar-track { height: 14px; background: #0f172a; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; transition: width 0.2s; }
+
+  .binary-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 12px;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+  }
+  .bin-row { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+  .inspector-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .var-box { background: var(--card-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); }
+  .var-name { font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-size: 0.9rem; color: #f8fafc; font-weight: 600; margin-top: 2px; word-break: break-all; }
+
+  .explanation {
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 8px; padding: 12px; font-size: 0.9rem; color: #e0f2fe; margin-bottom: 12px; min-height: 64px;
+  }
+  .code-panel { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 0; font-family: var(--mono); font-size: 0.76rem; overflow-x: auto; }
+  .code-line { display: flex; padding: 2px 12px; white-space: pre; color: #cbd5e1; }
+  .code-line.active { background: rgba(245, 158, 11, 0.18); border-left: 3px solid var(--amber); padding-left: 9px; color: #fef3c7; }
+  .ln { color: #64748b; width: 26px; flex-shrink: 0; user-select: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>29. Divide Two Integers</h1>
+      <span class="badge badge-medium">Medium</span>
+    </div>
+    <div class="complexity">
+      <span>Time: <strong>O(1)</strong> (32-bit scan)</span>
+      <span>Space: <strong>O(1) aux</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect">
+        <option value="0">Example 1: dividend = 10, divisor = 3</option>
+        <option value="1">Example 2: dividend = 7, divisor = -3</option>
+        <option value="2">Larger: dividend = 43, divisor = 5</option>
+        <option value="3">Edge (Overflow): dividend = -2147483648, divisor = -1</option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="resetBtn">Reset</button>
+      <button id="prevBtn">Prev</button>
+      <button id="playBtn" class="primary">Play</button>
+      <button id="nextBtn">Next</button>
+    </div>
+    <div class="group">
+      <label for="speedSlider">Speed</label>
+      <input id="speedSlider" type="range" min="100" max="1400" step="50" value="450">
+      <span id="speedLabel" class="step-counter" style="min-width:56px;text-align:left;color:var(--muted);">450ms</span>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="section-title">32-Bit Doubling Subtraction (shift = 31 down to 0)</div>
+      <div class="bit-grid" id="bitGrid"></div>
+
+      <div class="compare-panel" id="comparePanel">
+        <div class="math-row">
+          <span>Remaining <code>absDividend</code></span>
+          <strong id="mRem">10</strong>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="remBar" style="width:100%;background:#38bdf8;"></div></div>
+
+        <div class="math-row">
+          <span>Test: <code>(absDividend &gt;&gt; shift) &gt;= absDivisor</code></span>
+          <strong id="mTest">—</strong>
+        </div>
+        <div class="math-row">
+          <span>Shifted block <code>absDivisor &lt;&lt; shift</code></span>
+          <strong id="mBlock">—</strong>
+        </div>
+      </div>
+
+      <div class="binary-strip">
+        <div class="bin-row"><span style="color:var(--muted);">absDividend (bin):</span><span id="binDiv" style="color:#7dd3fc;">0</span></div>
+        <div class="bin-row"><span style="color:var(--muted);">quotient (bin):</span><span id="binQuo" style="color:#86efac;">0</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Live State Inspector</div>
+      <div class="inspector-grid">
+        <div class="var-box"><div class="var-name">dividend / divisor</div><div class="var-val" id="vInputs">10 / 3</div></div>
+        <div class="var-box"><div class="var-name">isNegative</div><div class="var-val" id="vNeg">false</div></div>
+        <div class="var-box"><div class="var-name">absDividend</div><div class="var-val" id="vAbsDiv">10</div></div>
+        <div class="var-box"><div class="var-name">absDivisor</div><div class="var-val" id="vAbsDvs">3</div></div>
+        <div class="var-box"><div class="var-name">shift</div><div class="var-val" id="vShift">—</div></div>
+        <div class="var-box"><div class="var-name">quotient</div><div class="var-val" id="vQuotient">0</div></div>
+      </div>
+
+      <div class="section-title" style="margin-bottom:4px;">Step Explanation</div>
+      <div class="explanation" id="explanationBox"></div>
+
+      <div class="section-title" style="margin-bottom:4px;">Python Solution</div>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const CODE_LINES = [
+    "class Solution:",
+    "    def divide(self, dividend: int, divisor: int) -> int:",
+    "        intMin = -(1 << 31)",
+    "        intMax = (1 << 31) - 1",
+    "        if dividend == intMin and divisor == -1:",
+    "            return intMax",
+    "        isNegative = (dividend < 0) ^ (divisor < 0)",
+    "        absDividend = abs(dividend)",
+    "        absDivisor = abs(divisor)",
+    "        quotient = 0",
+    "        for shift in range(31, -1, -1):",
+    "            if (absDividend >> shift) >= absDivisor:",
+    "                quotient += 1 << shift",
+    "                absDividend -= absDivisor << shift",
+    "        return -quotient if isNegative else quotient"
+  ];
+
+  const PRESETS = [
+    { dividend: 10n, divisor: 3n },
+    { dividend: 7n, divisor: -3n },
+    { dividend: 43n, divisor: 5n },
+    { dividend: -2147483648n, divisor: -1n }
+  ];
+
+  function buildSimulation(preset) {
+    const intMin = -(1n << 31n);
+    const intMax = (1n << 31n) - 1n;
+    const dividend = preset.dividend;
+    const divisor = preset.divisor;
+    const steps = [];
+    const matchedShifts = new Set();
+    const testedShifts = new Set();
+
+    function pushStep(state) {
+      steps.push({
+        dividend: dividend.toString(),
+        divisor: divisor.toString(),
+        matchedShifts: Array.from(matchedShifts),
+        testedShifts: Array.from(testedShifts),
+        ...state
+      });
+    }
+
+    pushStep({
+      activeLine: 4,
+      isNegative: "—",
+      absDividend: "—",
+      absDivisor: "—",
+      initialAbsDiv: 1,
+      remNum: 0,
+      shift: null,
+      quotient: "0",
+      shiftedVal: "—",
+      blockVal: "—",
+      testPassed: null,
+      explanation: `Set 32-bit bounds: intMin = ${intMin}, intMax = ${intMax}.`
+    });
+
+    if (dividend === intMin && divisor === -1n) {
+      pushStep({
+        activeLine: 6,
+        isNegative: "false",
+        absDividend: "—",
+        absDivisor: "—",
+        initialAbsDiv: 1,
+        remNum: 0,
+        shift: null,
+        quotient: intMax.toString(),
+        shiftedVal: "—",
+        blockVal: "—",
+        testPassed: true,
+        explanation: `Overflow guard triggered: dividend == intMin and divisor == -1. Return intMax (${intMax}).`
+      });
+      return { steps };
+    }
+
+    const isNegative = (dividend < 0n) !== (divisor < 0n);
+    let absDividend = dividend < 0n ? -dividend : dividend;
+    const absDivisor = divisor < 0n ? -divisor : divisor;
+    const initialAbsDiv = absDividend > 0n ? Number(absDividend) : 1;
+    let quotient = 0n;
+
+    pushStep({
+      activeLine: 10,
+      isNegative: String(isNegative),
+      absDividend: absDividend.toString(),
+      absDivisor: absDivisor.toString(),
+      initialAbsDiv,
+      remNum: Number(absDividend),
+      shift: null,
+      quotient: "0",
+      shiftedVal: "—",
+      blockVal: "—",
+      testPassed: null,
+      explanation: `Compute sign isNegative = ${isNegative}, absDividend = ${absDividend}, absDivisor = ${absDivisor}, quotient = 0.`
+    });
+
+    // Determine highest bit where absDivisor << shift could ever be relevant; condense leading 0-checks > topBit into a single summary step if many, or step cleanly through active range
+    let topBit = 0;
+    while ((1n << BigInt(topBit)) <= absDividend && topBit < 31) topBit++;
+    const condenseStart = Math.min(31, topBit + 2);
+    if (condenseStart < 31) {
+      for (let s = 31; s > condenseStart; s--) testedShifts.add(s);
+      pushStep({
+        activeLine: 12,
+        isNegative: String(isNegative),
+        absDividend: absDividend.toString(),
+        absDivisor: absDivisor.toString(),
+        initialAbsDiv,
+        remNum: Number(absDividend),
+        shift: condenseStart + 1,
+        quotient: quotient.toString(),
+        shiftedVal: "0",
+        blockVal: (absDivisor << BigInt(condenseStart + 1)).toString(),
+        testPassed: false,
+        explanation: `Shifts 31 down to ${condenseStart + 1}: (absDividend >> shift) == 0 < ${absDivisor}, so all are skipped.`
+      });
+    }
+
+    for (let shift = condenseStart; shift >= 0; shift--) {
+      const sh = BigInt(shift);
+      const shifted = absDividend >> sh;
+      const block = absDivisor << sh;
+      const ok = shifted >= absDivisor;
+      testedShifts.add(shift);
+
+      pushStep({
+        activeLine: 12,
+        isNegative: String(isNegative),
+        absDividend: absDividend.toString(),
+        absDivisor: absDivisor.toString(),
+        initialAbsDiv,
+        remNum: Number(absDividend),
+        shift,
+        quotient: quotient.toString(),
+        shiftedVal: shifted.toString(),
+        blockVal: block.toString(),
+        testPassed: ok,
+        explanation: `Check shift=${shift}: (${absDividend} >> ${shift}) = ${shifted} ${ok ? ">=" : "<"} ${absDivisor} (${ok ? "TRUE" : "FALSE"}).`
+      });
+
+      if (ok) {
+        matchedShifts.add(shift);
+        quotient += (1n << sh);
+        absDividend -= block;
+        pushStep({
+          activeLine: 14,
+          isNegative: String(isNegative),
+          absDividend: absDividend.toString(),
+          absDivisor: absDivisor.toString(),
+          initialAbsDiv,
+          remNum: Number(absDividend),
+          shift,
+          quotient: quotient.toString(),
+          shiftedVal: shifted.toString(),
+          blockVal: block.toString(),
+          testPassed: true,
+          explanation: `Add 1 << ${shift} (${1n << sh}) to quotient -> ${quotient}; subtract ${block} from absDividend -> ${absDividend}.`
+        });
+      }
+    }
+
+    const finalAns = isNegative ? -quotient : quotient;
+    pushStep({
+      activeLine: 15,
+      isNegative: String(isNegative),
+      absDividend: absDividend.toString(),
+      absDivisor: absDivisor.toString(),
+      initialAbsDiv,
+      remNum: Number(absDividend),
+      shift: null,
+      quotient: quotient.toString(),
+      shiftedVal: "—",
+      blockVal: "—",
+      testPassed: null,
+      explanation: `Loop finished. Apply sign (isNegative=${isNegative}) and return ${finalAns}.`
+    });
+
+    return { steps };
+  }
+
+  let sim = buildSimulation(PRESETS[0]);
+  let stepIdx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const resetBtn = document.getElementById("resetBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const playBtn = document.getElementById("playBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const speedSlider = document.getElementById("speedSlider");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+  const bitGrid = document.getElementById("bitGrid");
+  const mRem = document.getElementById("mRem");
+  const remBar = document.getElementById("remBar");
+  const mTest = document.getElementById("mTest");
+  const mBlock = document.getElementById("mBlock");
+  const binDiv = document.getElementById("binDiv");
+  const binQuo = document.getElementById("binQuo");
+  const vInputs = document.getElementById("vInputs");
+  const vNeg = document.getElementById("vNeg");
+  const vAbsDiv = document.getElementById("vAbsDiv");
+  const vAbsDvs = document.getElementById("vAbsDvs");
+  const vShift = document.getElementById("vShift");
+  const vQuotient = document.getElementById("vQuotient");
+  const explanationBox = document.getElementById("explanationBox");
+  const codePanel = document.getElementById("codePanel");
+
+  function renderCode(activeLine) {
+    codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      const cls = ln === activeLine ? "code-line active" : "code-line";
+      const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `<div class="${cls}"><span class="ln">${ln}</span><span>${escaped || " "}</span></div>`;
+    }).join("");
+  }
+
+  function render() {
+    const s = sim.steps[stepIdx];
+    stepCounter.textContent = `Step ${stepIdx + 1} / ${sim.steps.length}`;
+    prevBtn.disabled = stepIdx === 0;
+    nextBtn.disabled = stepIdx === sim.steps.length - 1;
+
+    vInputs.textContent = `${s.dividend} / ${s.divisor}`;
+    vNeg.textContent = s.isNegative;
+    vAbsDiv.textContent = s.absDividend;
+    vAbsDvs.textContent = s.absDivisor;
+    vShift.textContent = s.shift === null ? "—" : s.shift;
+    vQuotient.textContent = s.quotient;
+
+    mRem.textContent = s.absDividend;
+    const pct = s.absDividend === "—" ? 0 : Math.max(0, Math.min(100, (s.remNum / s.initialAbsDiv) * 100));
+    remBar.style.width = `${pct}%`;
+
+    if (s.shift === null) {
+      mTest.textContent = "—";
+      mTest.style.color = "#94a3b8";
+      mBlock.textContent = "—";
+    } else {
+      mTest.textContent = `${s.shiftedVal} >= ${s.absDivisor} (${s.testPassed ? "YES" : "NO"})`;
+      mTest.style.color = s.testPassed ? "#4ade80" : "#f87171";
+      mBlock.textContent = s.blockVal;
+    }
+
+    binDiv.textContent = s.absDividend === "—" ? "—" : BigInt(s.absDividend).toString(2);
+    binQuo.textContent = BigInt(s.quotient).toString(2);
+
+    const matchedSet = new Set(s.matchedShifts);
+    const testedSet = new Set(s.testedShifts);
+    let cells = "";
+    for (let bit = 31; bit >= 0; bit--) {
+      let cls = "bit-cell";
+      if (testedSet.has(bit)) cls += " tested";
+      if (matchedSet.has(bit)) cls += " matched";
+      if (s.shift === bit) cls += " active";
+      cells += `<div class="${cls}"><div class="b-idx">b${bit}</div><div class="b-val">${matchedSet.has(bit) ? "1" : "0"}</div></div>`;
+    }
+    bitGrid.innerHTML = cells;
+
+    explanationBox.textContent = s.explanation;
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; playBtn.textContent = "Play"; }
+  }
+
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (stepIdx >= sim.steps.length - 1) stepIdx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); }
+      else stopPlay();
+    }, Number(speedSlider.value));
+  }
+
+  presetSelect.addEventListener("change", () => {
+    stopPlay();
+    sim = buildSimulation(PRESETS[Number(presetSelect.value)]);
+    stepIdx = 0;
+    render();
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+  prevBtn.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+  nextBtn.addEventListener("click", () => { stopPlay(); if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); } });
+  playBtn.addEventListener("click", togglePlay);
+  speedSlider.addEventListener("input", () => {
+    speedLabel.textContent = `${speedSlider.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  window.__SIM_CHECK__ = () => PRESETS.map(p => buildSimulation(p).steps.length);
+  render();
+})();
+</script>
+</body>
+</html>

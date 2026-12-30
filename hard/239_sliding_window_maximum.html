@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>239. Sliding Window Maximum — Visualization</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --indigo: #818cf8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 16px 20px 28px; }
+    .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .title-row h1 { font-size: 1.25rem; font-weight: 700; }
+    .badge { font-size: 0.75rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid; }
+    .badge-hard { color: #fda4af; background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.4); }
+    .badge-meta { color: #cbd5e1; background: rgba(51, 65, 85, 0.45); border-color: var(--border); font-family: var(--mono); }
+    .preset-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+    select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px; font-family: var(--mono); font-size: 0.8rem; cursor: pointer; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button { background: #273549; color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 13px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    button:hover:not(:disabled) { background: #334155; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc; }
+    .step-counter { font-family: var(--mono); font-size: 0.84rem; color: var(--accent); background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.28); padding: 4px 10px; border-radius: 6px; }
+
+    .grid-main { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 1024px) { .grid-main { grid-template-columns: 1fr; } }
+    .col { display: flex; flex-direction: column; gap: 14px; }
+    .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.74rem; text-transform: none; letter-spacing: 0; font-weight: 500; }
+    .legend-item { display: flex; align-items: center; gap: 5px; color: var(--muted); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+    .array-stage {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    .num-cell {
+      flex: 1;
+      min-width: 58px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+      font-family: var(--mono);
+      position: relative;
+    }
+    .num-cell.in-window {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+    .num-cell.curr-idx {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+    }
+    .num-cell.win-max {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.16);
+    }
+    .num-cell.popped-cell {
+      border-color: var(--rose);
+      background: rgba(244, 63, 94, 0.14);
+    }
+    .num-val { font-size: 1.08rem; font-weight: 700; }
+    .num-idx { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+    .cell-tag {
+      font-size: 0.65rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-top: 4px;
+      display: inline-block;
+      font-weight: 700;
+    }
+    .tag-max { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .tag-cur { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .tag-pop { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+
+    .deque-ans-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    @media (max-width: 700px) { .deque-ans-grid { grid-template-columns: 1fr; } }
+    .sub-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .sub-title { font-family: var(--mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 36px; align-items: center; }
+    .dq-chip {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--indigo);
+      background: rgba(129, 140, 248, 0.14);
+      color: #e0e7ff;
+    }
+    .dq-chip.front { border-color: var(--emerald); background: rgba(16, 185, 129, 0.18); color: #6ee7b7; font-weight: 700; }
+    .ans-chip {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--emerald);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    .explanation-box { font-size: 0.92rem; color: #e2e8f0; background: var(--bg); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; padding: 11px 13px; }
+    .var-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .var-item { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; font-family: var(--mono); font-size: 0.79rem; }
+    .var-name { color: var(--muted); font-size: 0.72rem; margin-bottom: 2px; }
+    .var-val { color: var(--text); font-weight: 600; word-break: break-word; }
+    .var-val.highlight { color: var(--emerald); }
+
+    .code-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 0; font-family: var(--mono); font-size: 0.76rem; overflow-x: auto; }
+    .code-line { display: flex; padding: 1.5px 12px; white-space: pre; }
+    .code-line.active-line { background: rgba(56, 189, 248, 0.18); border-left: 3px solid var(--accent); padding-left: 9px; }
+    .ln { color: #64748b; width: 26px; flex-shrink: 0; user-select: none; text-align: right; margin-right: 12px; }
+    .code-text { color: #e2e8f0; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>239. Sliding Window Maximum</h1>
+      <span class="badge badge-hard">Hard</span>
+      <span class="badge badge-meta">Time: O(n)</span>
+      <span class="badge badge-meta">Space: O(k)</span>
+    </div>
+    <div class="preset-row">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="btn-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="btn-group">
+      <label for="speedSlider">Speed:</label>
+      <input id="speedSlider" type="range" min="0.5" max="3" step="0.25" value="1" />
+      <span id="speedLabel" style="font-family: var(--mono); font-size: 0.8rem; color: var(--muted);">1.00x</span>
+      <div id="stepCounter" class="step-counter">Step 1 / 1</div>
+    </div>
+  </div>
+
+  <div class="grid-main">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>Array Window &amp; Monotonic Decreasing Deque</span>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background: var(--accent);"></span>Active Window</span>
+            <span class="legend-item"><span class="dot" style="background: var(--amber);"></span>currIndex</span>
+            <span class="legend-item"><span class="dot" style="background: var(--emerald);"></span>Deque Front (Max)</span>
+            <span class="legend-item"><span class="dot" style="background: var(--rose);"></span>Popped Index</span>
+          </div>
+        </div>
+        <div class="array-stage" id="arrayStage"></div>
+        <div class="deque-ans-grid">
+          <div class="sub-box" id="dequeBox"></div>
+          <div class="sub-box" id="ansBox"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div class="explanation-box" id="explanationBox"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live State Inspector</div>
+        <div class="var-grid" id="varGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Implementation (Exact)</div>
+        <div class="code-panel" id="codePanel"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CODE_LINES = [
+  "class Solution:",
+  "    def maxSlidingWindow(self, nums: list[int], k: int) -> list[int]:",
+  "        monoDeque: deque[int] = deque()",
+  "        ans: list[int] = []",
+  "        for currIndex, currNum in enumerate(nums):",
+  "            while monoDeque and monoDeque[0] < currIndex - k + 1:",
+  "                monoDeque.popleft()",
+  "            while monoDeque and currNum > nums[monoDeque[-1]]:",
+  "                monoDeque.pop()",
+  "            monoDeque.append(currIndex)",
+  "            if currIndex >= k - 1:",
+  "                ans.append(nums[monoDeque[0]])",
+  "        return ans"
+];
+
+const PRESETS = [
+  { name: "Example 1: nums=[1,3,-1,-3,5,3,6,7], k=3", nums: [1, 3, -1, -3, 5, 3, 6, 7], k: 3 },
+  { name: "Edge Case: nums=[1], k=1", nums: [1], k: 1 },
+  { name: "Duplicates & Dip: nums=[9,7,7,5,3,8,2], k=3", nums: [9, 7, 7, 5, 3, 8, 2], k: 3 }
+];
+
+function generateSteps(nums, k) {
+  const steps = [];
+  const monoDeque = [];
+  const ans = [];
+
+  steps.push({
+    activeLines: [3, 4],
+    currIndex: null,
+    currNum: null,
+    winLeft: 0,
+    winRight: -1,
+    monoDeque: [],
+    ans: [],
+    poppedIdx: null,
+    explanation: `Initialize empty monoDeque and ans = [] for k = ${k}.`
+  });
+
+  for (let currIndex = 0; currIndex < nums.length; currIndex++) {
+    const currNum = nums[currIndex];
+    const winLeft = Math.max(0, currIndex - k + 1);
+    const winRight = currIndex;
+
+    while (monoDeque.length > 0 && monoDeque[0] < currIndex - k + 1) {
+      const removed = monoDeque.shift();
+      steps.push({
+        activeLines: [6, 7],
+        currIndex,
+        currNum,
+        winLeft,
+        winRight,
+        monoDeque: [...monoDeque],
+        ans: [...ans],
+        poppedIdx: removed,
+        explanation: `Window is [${currIndex - k + 1}, ${currIndex}]. Front index ${removed} slid out of bounds (< ${currIndex - k + 1}), so monoDeque.popleft() removes ${removed}.`
+      });
+    }
+
+    while (monoDeque.length > 0 && currNum > nums[monoDeque[monoDeque.length - 1]]) {
+      const removed = monoDeque.pop();
+      steps.push({
+        activeLines: [8, 9],
+        currIndex,
+        currNum,
+        winLeft,
+        winRight,
+        monoDeque: [...monoDeque],
+        ans: [...ans],
+        poppedIdx: removed,
+        explanation: `currNum (${currNum}) > nums[${removed}] (${nums[removed]}). Index ${removed} can never be a future window max, so monoDeque.pop() removes ${removed}.`
+      });
+    }
+
+    monoDeque.push(currIndex);
+    steps.push({
+      activeLines: [10],
+      currIndex,
+      currNum,
+      winLeft,
+      winRight,
+      monoDeque: [...monoDeque],
+      ans: [...ans],
+      poppedIdx: null,
+      explanation: `Append currIndex = ${currIndex} (value ${currNum}) to rear of monoDeque.`
+    });
+
+    if (currIndex >= k - 1) {
+      const winMax = nums[monoDeque[0]];
+      ans.push(winMax);
+      steps.push({
+        activeLines: [11, 12],
+        currIndex,
+        currNum,
+        winLeft,
+        winRight,
+        monoDeque: [...monoDeque],
+        ans: [...ans],
+        poppedIdx: null,
+        explanation: `currIndex (${currIndex}) >= k - 1 (${k - 1}): window [${currIndex - k + 1}, ${currIndex}] is full. Append nums[monoDeque[0]] = nums[${monoDeque[0]}] = ${winMax} to ans.`
+      });
+    }
+  }
+
+  steps.push({
+    activeLines: [13],
+    currIndex: null,
+    currNum: null,
+    winLeft: -1,
+    winRight: -1,
+    monoDeque: [...monoDeque],
+    ans: [...ans],
+    poppedIdx: null,
+    explanation: `Iteration complete. Return ans = [${ans.join(", ")}].`
+  });
+
+  return steps;
+}
+
+let currentPresetIdx = 0;
+let steps = [];
+let currentStep = 0;
+let timerId = null;
+let speed = 1;
+
+const presetSelect = document.getElementById("presetSelect");
+const btnReset = document.getElementById("btnReset");
+const btnPrev = document.getElementById("btnPrev");
+const btnPlay = document.getElementById("btnPlay");
+const btnNext = document.getElementById("btnNext");
+const speedSlider = document.getElementById("speedSlider");
+const speedLabel = document.getElementById("speedLabel");
+const stepCounter = document.getElementById("stepCounter");
+const arrayStage = document.getElementById("arrayStage");
+const dequeBox = document.getElementById("dequeBox");
+const ansBox = document.getElementById("ansBox");
+const explanationBox = document.getElementById("explanationBox");
+const varGrid = document.getElementById("varGrid");
+const codePanel = document.getElementById("codePanel");
+
+PRESETS.forEach((p, idx) => {
+  const opt = document.createElement("option");
+  opt.value = idx;
+  opt.textContent = p.name;
+  presetSelect.appendChild(opt);
+});
+
+function renderCode(activeLines) {
+  const activeSet = new Set(activeLines || []);
+  codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+    const ln = idx + 1;
+    const cls = activeSet.has(ln) ? "code-line active-line" : "code-line";
+    const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return `<div class="${cls}"><span class="ln">${ln}</span><span class="code-text">${escaped || " "}</span></div>`;
+  }).join("");
+}
+
+function render() {
+  const { nums, k } = PRESETS[currentPresetIdx];
+  const st = steps[currentStep];
+  stepCounter.textContent = `Step ${currentStep + 1} / ${steps.length}`;
+  btnPrev.disabled = currentStep === 0;
+  btnNext.disabled = currentStep === steps.length - 1;
+  btnPlay.textContent = timerId ? "Pause" : "Play";
+
+  const frontIdx = st.monoDeque.length > 0 ? st.monoDeque[0] : null;
+  arrayStage.innerHTML = nums.map((val, idx) => {
+    let cls = "num-cell";
+    const inWin = st.winRight >= 0 && idx >= st.winLeft && idx <= st.winRight;
+    if (inWin) cls += " in-window";
+    if (idx === st.currIndex) cls += " curr-idx";
+    if (inWin && idx === frontIdx) cls += " win-max";
+    if (idx === st.poppedIdx) cls += " popped-cell";
+
+    let tags = "";
+    if (idx === st.currIndex) tags += `<span class="cell-tag tag-cur">curr</span> `;
+    if (inWin && idx === frontIdx) tags += `<span class="cell-tag tag-max">max</span> `;
+    if (idx === st.poppedIdx) tags += `<span class="cell-tag tag-pop">popped</span>`;
+
+    return `<div class="${cls}">
+      <div class="num-val">${val}</div>
+      <div class="num-idx">idx ${idx}</div>
+      <div>${tags || '&nbsp;'}</div>
+    </div>`;
+  }).join("");
+
+  dequeBox.innerHTML = `
+    <div class="sub-title"><span>monoDeque (indices, decreasing values)</span><span>len: ${st.monoDeque.length}</span></div>
+    <div class="chip-row">
+      ${st.monoDeque.length === 0
+        ? '<span style="color: var(--muted); font-family: var(--mono); font-size: 0.78rem;">deque([])</span>'
+        : st.monoDeque.map((idx, pos) => `<span class="dq-chip ${pos === 0 ? 'front' : ''}">idx ${idx} (val ${nums[idx]})</span>`).join("")}
+    </div>
+  `;
+
+  ansBox.innerHTML = `
+    <div class="sub-title"><span>ans (window maxima)</span><span>len: ${st.ans.length}</span></div>
+    <div class="chip-row">
+      ${st.ans.length === 0
+        ? '<span style="color: var(--muted); font-family: var(--mono); font-size: 0.78rem;">[]</span>'
+        : st.ans.map(v => `<span class="ans-chip">${v}</span>`).join("")}
+    </div>
+  `;
+
+  explanationBox.textContent = st.explanation;
+
+  const isDone = currentStep === steps.length - 1;
+  const vars = [
+    { name: "k", val: k },
+    { name: "currIndex / currNum", val: st.currIndex !== null ? `${st.currIndex} / ${st.currNum}` : "None" },
+    { name: "window [currIndex - k + 1, currIndex]", val: st.currIndex !== null ? `[${st.currIndex - k + 1}, ${st.currIndex}]` : "None" },
+    { name: "monoDeque", val: `[${st.monoDeque.join(", ")}]` },
+    { name: "monoDeque[0] (max idx)", val: frontIdx !== null ? `${frontIdx} (val ${nums[frontIdx]})` : "None" },
+    { name: "ans", val: `[${st.ans.join(", ")}]`, hl: isDone }
+  ];
+  varGrid.innerHTML = vars.map(v =>
+    `<div class="var-item"><div class="var-name">${v.name}</div><div class="var-val ${v.hl ? 'highlight' : ''}">${v.val}</div></div>`
+  ).join("");
+
+  renderCode(st.activeLines);
+}
+
+function stopPlay() {
+  if (timerId) { clearInterval(timerId); timerId = null; btnPlay.textContent = "Play"; }
+}
+function togglePlay() {
+  if (timerId) { stopPlay(); }
+  else {
+    if (currentStep >= steps.length - 1) currentStep = 0;
+    timerId = setInterval(() => {
+      if (currentStep < steps.length - 1) { currentStep++; render(); }
+      else { stopPlay(); render(); }
+    }, Math.round(900 / speed));
+    btnPlay.textContent = "Pause";
+  }
+}
+function loadPreset(idx) {
+  stopPlay();
+  currentPresetIdx = idx;
+  steps = generateSteps(PRESETS[idx].nums, PRESETS[idx].k);
+  currentStep = 0;
+  render();
+}
+
+presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+btnReset.addEventListener("click", () => { stopPlay(); currentStep = 0; render(); });
+btnPrev.addEventListener("click", () => { stopPlay(); if (currentStep > 0) { currentStep--; render(); } });
+btnNext.addEventListener("click", () => { stopPlay(); if (currentStep < steps.length - 1) { currentStep++; render(); } });
+btnPlay.addEventListener("click", togglePlay);
+speedSlider.addEventListener("input", (e) => {
+  speed = Number(e.target.value);
+  speedLabel.textContent = speed.toFixed(2) + "x";
+  if (timerId) { stopPlay(); togglePlay(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "SELECT") return;
+  if (e.key === "ArrowRight") btnNext.click();
+  else if (e.key === "ArrowLeft") btnPrev.click();
+  else if (e.key === " ") { e.preventDefault(); togglePlay(); }
+  else if (e.key.toLowerCase() === "r") btnReset.click();
+});
+
+loadPreset(0);
+</script>
+</body>
+</html>

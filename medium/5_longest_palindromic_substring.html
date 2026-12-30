@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>5. Longest Palindromic Substring</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #0b1220;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --active: #f59e0b;
+    --matched: #22c55e;
+    --conflict: #ef4444;
+    --visited: #818cf8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.45; padding: 20px; }
+  .app { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .title-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.25rem; font-weight: 700; color: #f8fafc; }
+  .badge {
+    font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+  .complexity { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--mono); font-size: 0.8rem; }
+  .pill { background: var(--card-alt); border: 1px solid var(--border); padding: 4px 10px; border-radius: 8px; color: var(--muted); }
+  .pill strong { color: var(--accent); }
+  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  select, button {
+    background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 12px; font-size: 0.85rem; cursor: pointer; font-family: var(--sans);
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
+  button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .speed-wrap { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); font-weight: 600; }
+  .main-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px 0; font-weight: 700; }
+  .stage-box {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px; min-height: 250px; display: flex; flex-direction: column; gap: 18px;
+  }
+  .strip-label { font-size: 0.76rem; font-family: var(--mono); color: var(--muted); margin-bottom: 4px; }
+  .char-strip { display: flex; flex-wrap: wrap; gap: 8px; padding: 26px 4px 26px 4px; }
+  .char-cell {
+    width: 48px; height: 54px; border-radius: 10px; border: 2px solid var(--border); background: #131d31;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: var(--mono); position: relative; transition: all 0.16s ease;
+  }
+  .char-cell .ch { font-size: 1.15rem; font-weight: 700; color: #f8fafc; }
+  .char-cell .idx { font-size: 0.68rem; color: var(--muted); }
+  .char-cell.in-pal { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+  .char-cell.comparing { border-color: var(--active); background: rgba(245, 158, 11, 0.2); }
+  .char-cell.match { border-color: var(--matched); background: rgba(34, 197, 94, 0.18); }
+  .char-cell.mismatch { border-color: var(--conflict); background: rgba(239, 68, 68, 0.22); }
+  .char-cell.best-cell { box-shadow: inset 0 -3px 0 var(--matched); }
+  .ptr-tag {
+    position: absolute; font-family: var(--mono); font-size: 0.68rem; font-weight: 700;
+    padding: 1px 6px; border-radius: 5px; white-space: nowrap;
+  }
+  .ptr-top { top: -23px; background: rgba(245, 158, 11, 0.22); color: #fcd34d; border: 1px solid #f59e0b; }
+  .ptr-bot { bottom: -23px; background: rgba(129, 140, 248, 0.22); color: #c7d2fe; border: 1px solid #818cf8; }
+  .best-banner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 14px; border-radius: 8px; background: rgba(34, 197, 94, 0.1);
+    border: 1px solid rgba(34, 197, 94, 0.35); font-family: var(--mono); font-size: 0.86rem;
+  }
+  .explain-box {
+    background: rgba(56, 189, 248, 0.08); border-left: 3px solid var(--accent);
+    padding: 12px 14px; border-radius: 0 8px 8px 0; font-size: 0.92rem; color: #f1f5f9;
+  }
+  .vars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+  .var-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-family: var(--mono); }
+  .var-name { font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
+  .var-val { font-size: 0.95rem; font-weight: 700; color: #f8fafc; word-break: break-word; }
+  .code-panel { background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px 0; font-family: var(--mono); font-size: 0.78rem; overflow-x: auto; }
+  .code-line { display: flex; padding: 2px 14px; white-space: pre; color: #cbd5e1; }
+  .code-line.active { background: rgba(56, 189, 248, 0.16); border-left: 3px solid var(--accent); padding-left: 11px; color: #ffffff; }
+  .ln { width: 28px; color: #64748b; user-select: none; flex-shrink: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--muted); }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card header">
+    <div class="title-wrap">
+      <h1>5. Longest Palindromic Substring</h1>
+      <span class="badge">Medium</span>
+    </div>
+    <div class="complexity">
+      <div class="pill">Time: <strong>O(n^2)</strong></div>
+      <div class="pill">Space: <strong>O(1)</strong></div>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="control-group">
+      <label for="presetSelect" style="font-size:0.84rem;color:var(--muted);">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <span>Speed</span>
+        <input id="speedSlider" type="range" min="150" max="1500" step="50" value="600" />
+        <span id="speedLabel" style="font-family:var(--mono);width:48px;">600ms</span>
+      </div>
+      <div class="step-counter" id="stepCounter">Step 1 / 1</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <h2 class="section-title" style="margin:0;">Expand From Center Stage</h2>
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:var(--accent)"></span>Confirmed Palindrome</span>
+          <span class="legend-item"><span class="dot" style="background:var(--matched)"></span>Match</span>
+          <span class="legend-item"><span class="dot" style="background:var(--conflict)"></span>Mismatch / Bounds</span>
+        </div>
+      </div>
+
+      <div class="stage-box">
+        <div>
+          <div class="strip-label" id="centerLabel">Center expansion</div>
+          <div id="charStrip" class="char-strip"></div>
+        </div>
+        <div class="best-banner" id="bestBanner"></div>
+      </div>
+
+      <div class="explain-box" id="explainBox"></div>
+
+      <div>
+        <h2 class="section-title">Variables &amp; State</h2>
+        <div class="vars-grid" id="varsGrid"></div>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+      <h2 class="section-title" style="margin:0;">Python Solution (Exact Algorithm)</h2>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CODE_LINES = [
+  "class Solution:",
+  "    def longestPalindrome(self, s: str) -> str:",
+  "        if len(s) <= 1:",
+  "            return s",
+  "",
+  "        bestStart, maxLen = 0, 1",
+  "",
+  "        def expandFromCenter(left: int, right: int) -> tuple[int, int]:",
+  "            while left >= 0 and right < len(s) and s[left] == s[right]:",
+  "                left -= 1",
+  "                right += 1",
+  "",
+  "            return left + 1, right - left - 1",
+  "",
+  "        for i in range(len(s) - 1):",
+  "            for left, right in ((i, i), (i, i + 1)):",
+  "                start, length = expandFromCenter(left, right)",
+  "                if length > maxLen:",
+  "                    bestStart = start",
+  "                    maxLen = length",
+  "",
+  "        return s[bestStart : bestStart + maxLen]"
+];
+
+const PRESETS = [
+  { label: 'Example 1: s = "babad"', s: "babad" },
+  { label: 'Example 2: s = "cbbd"', s: "cbbd" },
+  { label: 'Edge Case: s = "a" (len <= 1)', s: "a" },
+  { label: 'Even + Odd: s = "abccba"', s: "abccba" }
+];
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function buildSteps(s) {
+  const steps = [];
+  let bestStart = 0;
+  let maxLen = s.length > 0 ? 1 : 0;
+  let curI = null;
+  let mode = "-";
+  let curLeft = null;
+  let curRight = null;
+  let startVal = null;
+  let lengthVal = null;
+
+  const snap = (line, explain, extra = {}) => {
+    steps.push({
+      s,
+      bestStart,
+      maxLen,
+      i: curI,
+      mode,
+      left: curLeft,
+      right: curRight,
+      start: startVal,
+      length: lengthVal,
+      confirmedRange: extra.confirmedRange ?? null,
+      status: extra.status ?? "idle",
+      line,
+      explain
+    });
+  };
+
+  if (s.length <= 1) {
+    snap(3, `len(s) = ${s.length} <= 1, so return s = "${s}" immediately.`);
+    snap(4, `Returned "${s}".`);
+    return steps;
+  }
+
+  snap(6, `Initialize bestStart = 0, maxLen = 1 (single char "${s[0]}").`);
+
+  for (let i = 0; i < s.length - 1; i++) {
+    curI = i;
+    const centers = [[i, i, "odd (i, i)"], [i, i + 1, "even (i, i+1)"]];
+    for (const [initL, initR, label] of centers) {
+      mode = label;
+      curLeft = initL;
+      curRight = initR;
+      startVal = null;
+      lengthVal = null;
+
+      snap(16, `i = ${i}: call expandFromCenter(left=${initL}, right=${initR}) for ${label} center.`);
+
+      let l = initL;
+      let r = initR;
+      let lastValid = null;
+
+      while (l >= 0 && r < s.length && s[l] === s[r]) {
+        curLeft = l;
+        curRight = r;
+        lastValid = [l, r];
+        snap(9, `s[${l}] ('${s[l]}') == s[${r}] ('${s[r]}'): match! Valid palindrome "${s.slice(l, r + 1)}".`, {
+          confirmedRange: [l, r],
+          status: "match"
+        });
+        l -= 1;
+        r += 1;
+        curLeft = l;
+        curRight = r;
+        snap(11, `Expand outward: left = ${l}, right = ${r}.`, {
+          confirmedRange: lastValid,
+          status: "expanding"
+        });
+      }
+
+      curLeft = l;
+      curRight = r;
+      const reason = l < 0 || r >= s.length
+        ? `out of bounds (left=${l}, right=${r})`
+        : `mismatch s[${l}] ('${s[l]}') != s[${r}] ('${s[r]}')`;
+
+      snap(9, `Expansion stops: ${reason}.`, {
+        confirmedRange: lastValid,
+        status: "mismatch"
+      });
+
+      startVal = l + 1;
+      lengthVal = r - l - 1;
+      snap(13, `expandFromCenter returns start = left + 1 = ${startVal}, length = right - left - 1 = ${lengthVal}.`, {
+        confirmedRange: lengthVal > 0 ? [startVal, startVal + lengthVal - 1] : null,
+        status: "done-center"
+      });
+
+      if (lengthVal > maxLen) {
+        bestStart = startVal;
+        maxLen = lengthVal;
+        snap(20, `length (${lengthVal}) > maxLen: update bestStart = ${bestStart}, maxLen = ${maxLen} ("${s.slice(bestStart, bestStart + maxLen)}").`, {
+          confirmedRange: [bestStart, bestStart + maxLen - 1],
+          status: "best"
+        });
+      } else {
+        snap(18, `length (${lengthVal}) <= maxLen (${maxLen}); keep bestStart = ${bestStart}, maxLen = ${maxLen}.`, {
+          confirmedRange: lengthVal > 0 ? [startVal, startVal + lengthVal - 1] : null
+        });
+      }
+    }
+  }
+
+  curLeft = null;
+  curRight = null;
+  mode = "finished";
+  snap(22, `All centers checked. Return s[${bestStart} : ${bestStart + maxLen}] = "${s.slice(bestStart, bestStart + maxLen)}".`, {
+    confirmedRange: [bestStart, bestStart + maxLen - 1],
+    status: "best"
+  });
+  return steps;
+}
+
+let steps = [];
+let stepIdx = 0;
+let timer = null;
+
+const presetSelect = document.getElementById("presetSelect");
+const btnReset = document.getElementById("btnReset");
+const btnPrev = document.getElementById("btnPrev");
+const btnPlay = document.getElementById("btnPlay");
+const btnNext = document.getElementById("btnNext");
+const speedSlider = document.getElementById("speedSlider");
+const speedLabel = document.getElementById("speedLabel");
+const stepCounter = document.getElementById("stepCounter");
+const centerLabel = document.getElementById("centerLabel");
+const charStrip = document.getElementById("charStrip");
+const bestBanner = document.getElementById("bestBanner");
+const explainBox = document.getElementById("explainBox");
+const varsGrid = document.getElementById("varsGrid");
+const codePanel = document.getElementById("codePanel");
+
+PRESETS.forEach((p, idx) => {
+  const opt = document.createElement("option");
+  opt.value = idx;
+  opt.textContent = p.label;
+  presetSelect.appendChild(opt);
+});
+
+function renderCode(activeLine) {
+  codePanel.innerHTML = CODE_LINES.map((line, i) => {
+    const ln = i + 1;
+    const cls = ln === activeLine ? "code-line active" : "code-line";
+    return `<div class="${cls}"><span class="ln">${ln}</span><span>${escHtml(line) || " "}</span></div>`;
+  }).join("");
+}
+
+function render() {
+  const st = steps[stepIdx];
+  stepCounter.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+  btnPrev.disabled = stepIdx === 0;
+  btnNext.disabled = stepIdx === steps.length - 1;
+  btnPlay.textContent = timer ? "Pause" : "Play";
+
+  centerLabel.textContent = st.i !== null
+    ? `i = ${st.i} | center = ${st.mode} | left = ${st.left}, right = ${st.right}`
+    : `String length = ${st.s.length}`;
+
+  charStrip.innerHTML = st.s.split("").map((ch, idx) => {
+    const inPal = st.confirmedRange && idx >= st.confirmedRange[0] && idx <= st.confirmedRange[1];
+    const inBest = idx >= st.bestStart && idx < st.bestStart + st.maxLen;
+    const isL = st.left === idx;
+    const isR = st.right === idx;
+
+    let cls = "char-cell";
+    if (inPal) cls += " in-pal";
+    if (inBest) cls += " best-cell";
+    if ((isL || isR) && st.status === "match") cls += " match";
+    else if ((isL || isR) && st.status === "mismatch") cls += " mismatch";
+    else if (isL || isR) cls += " comparing";
+
+    let tags = "";
+    if (isL && isR) {
+      tags += `<span class="ptr-tag ptr-top">L=R=${idx}</span>`;
+    } else {
+      if (isL) tags += `<span class="ptr-tag ptr-top">left=${idx}</span>`;
+      if (isR) tags += `<span class="ptr-tag ptr-bot">right=${idx}</span>`;
+    }
+    if (st.i === idx) {
+      tags += `<span class="ptr-tag ptr-bot" style="bottom:${isR ? "-44px" : "-23px"};border-color:#38bdf8;color:#7dd3fc;background:rgba(56,189,248,0.18)">i=${idx}</span>`;
+    }
+    return `<div class="${cls}">${tags}<span class="ch">${escHtml(ch)}</span><span class="idx">${idx}</span></div>`;
+  }).join("");
+
+  const bestSub = st.s.slice(st.bestStart, st.bestStart + st.maxLen);
+  bestBanner.innerHTML = `
+    <span>Best so far: <strong style="color:#86efac">"${escHtml(bestSub)}"</strong></span>
+    <span>bestStart = <strong>${st.bestStart}</strong>, maxLen = <strong>${st.maxLen}</strong></span>
+  `;
+
+  explainBox.textContent = st.explain;
+
+  const vars = [
+    ["s", `"${st.s}"`],
+    ["i", st.i === null ? "-" : st.i],
+    ["left", st.left === null ? "-" : st.left],
+    ["right", st.right === null ? "-" : st.right],
+    ["start, length", st.start === null ? "-" : `(${st.start}, ${st.length})`],
+    ["bestStart", st.bestStart],
+    ["maxLen", st.maxLen]
+  ];
+  varsGrid.innerHTML = vars.map(([k, v]) =>
+    `<div class="var-card"><div class="var-name">${escHtml(k)}</div><div class="var-val">${escHtml(v)}</div></div>`
+  ).join("");
+
+  renderCode(st.line);
+}
+
+function stopPlay() {
+  if (timer) { clearInterval(timer); timer = null; }
+  btnPlay.textContent = "Play";
+}
+
+function togglePlay() {
+  if (timer) { stopPlay(); return; }
+  if (stepIdx >= steps.length - 1) stepIdx = 0;
+  timer = setInterval(() => {
+    if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+    else stopPlay();
+  }, Number(speedSlider.value));
+  render();
+}
+
+function loadPreset(idx) {
+  stopPlay();
+  steps = buildSteps(PRESETS[idx].s);
+  stepIdx = 0;
+  render();
+}
+
+presetSelect.addEventListener("change", e => loadPreset(Number(e.target.value)));
+btnReset.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+btnPrev.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+btnNext.addEventListener("click", () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } });
+btnPlay.addEventListener("click", togglePlay);
+speedSlider.addEventListener("input", () => {
+  speedLabel.textContent = `${speedSlider.value}ms`;
+  if (timer) { stopPlay(); togglePlay(); }
+});
+
+loadPreset(0);
+</script>
+</body>
+</html>

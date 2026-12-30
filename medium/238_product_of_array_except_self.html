@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>238. Product of Array Except Self — Visualization</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --sky: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+    header.card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid;
+    }
+    .badge-medium { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+    .complexity-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+    .pill strong { color: var(--text); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .presets, .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .label-sm { font-size: 0.78rem; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    button {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--sans);
+    }
+    button:hover:not(:disabled) { border-color: var(--sky); color: var(--sky); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--sky);
+      color: var(--sky);
+    }
+    button.primary {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+    button.primary:hover:not(:disabled) { background: rgba(16, 185, 129, 0.25); }
+    .speed-wrap { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-dim); }
+    input[type="range"] { accent-color: var(--sky); cursor: pointer; width: 90px; }
+    .step-counter {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      min-width: 96px;
+      text-align: center;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .left-col, .right-col { display: flex; flex-direction: column; gap: 16px; }
+    .section-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; color: var(--text-dim); }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    .stage-block { display: flex; flex-direction: column; gap: 18px; }
+    .array-section { display: flex; flex-direction: column; gap: 8px; }
+    .array-label { font-family: var(--mono); font-size: 0.85rem; color: var(--text-dim); }
+    .cells-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .cell {
+      min-width: 72px;
+      flex: 1;
+      max-width: 110px;
+      background: var(--surface-alt);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .cell.prefix-active {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .cell.suffix-active {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.18);
+      background: rgba(129, 140, 248, 0.08);
+    }
+    .cell.both-active {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+      background: rgba(245, 158, 11, 0.1);
+    }
+    .cell.done {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.1);
+    }
+    .cell-idx { font-family: var(--mono); font-size: 0.72rem; color: var(--text-muted); margin-bottom: 4px; }
+    .cell-val { font-family: var(--mono); font-size: 1.15rem; font-weight: 700; color: var(--text); }
+    .cell-tag {
+      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      min-height: 18px;
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .ptr-badge {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.68rem;
+    }
+    .ptr-i { background: rgba(56, 189, 248, 0.2); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.45); }
+    .ptr-s { background: rgba(129, 140, 248, 0.2); color: var(--indigo); border: 1px solid rgba(129, 140, 248, 0.45); }
+
+    .accumulators {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) { .accumulators { grid-template-columns: 1fr; } }
+    .acc-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .acc-title { font-family: var(--mono); font-size: 0.78rem; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .acc-val { font-family: var(--mono); font-size: 1.25rem; font-weight: 700; }
+    .acc-op { font-family: var(--mono); font-size: 0.78rem; color: var(--text-dim); margin-top: 4px; min-height: 18px; }
+
+    .explanation-box {
+      background: var(--surface-alt);
+      border-left: 3px solid var(--sky);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    .var-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 8px;
+    }
+    .var-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .var-item.changed {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.1);
+    }
+    .var-name { font-family: var(--mono); font-size: 0.74rem; color: var(--text-dim); }
+    .var-val { font-family: var(--mono); font-size: 0.9rem; font-weight: 600; color: var(--text); word-break: break-word; margin-top: 2px; }
+
+    .code-panel {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 0;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      overflow-x: auto;
+    }
+    .code-line {
+      display: flex;
+      padding: 2px 12px;
+      white-space: pre;
+      border-left: 3px solid transparent;
+    }
+    .code-line.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-left-color: var(--sky);
+      color: #ffffff;
+    }
+    .ln { color: var(--text-muted); width: 26px; flex-shrink: 0; user-select: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div class="title-group">
+        <h1>238. Product of Array Except Self</h1>
+        <span class="badge badge-medium">Medium</span>
+      </div>
+      <div class="complexity-group">
+        <span class="pill">Time: <strong>O(n)</strong></span>
+        <span class="pill">Space: <strong>O(1)</strong> aux</span>
+      </div>
+    </header>
+
+    <section class="card toolbar">
+      <div class="presets">
+        <span class="label-sm">Preset:</span>
+        <div id="presetBtns" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+      </div>
+      <div class="controls">
+        <button id="btnReset" title="Reset (R)">Reset</button>
+        <button id="btnPrev" title="Previous (Left Arrow)">Prev</button>
+        <button id="btnPlay" class="primary" title="Play/Pause (Space)">Play</button>
+        <button id="btnNext" title="Next (Right Arrow)">Next</button>
+        <div class="speed-wrap">
+          <span>Speed</span>
+          <input id="speedSlider" type="range" min="150" max="1600" step="50" value="800" />
+        </div>
+        <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div class="left-col">
+        <section class="card">
+          <div class="section-title">
+            <span>Prefix &amp; Suffix Dual-Pass Stage</span>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:var(--sky)"></span>Prefix (i)</span>
+              <span class="legend-item"><span class="dot" style="background:var(--indigo)"></span>Suffix (suffixIdx)</span>
+              <span class="legend-item"><span class="dot" style="background:var(--amber)"></span>Same Index</span>
+              <span class="legend-item"><span class="dot" style="background:var(--emerald)"></span>Complete</span>
+            </div>
+          </div>
+          <div class="stage-block" id="stage"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">Step Explanation</div>
+          <div id="explanation" class="explanation-box"></div>
+        </section>
+      </div>
+
+      <div class="right-col">
+        <section class="card">
+          <div class="section-title">Live Variables</div>
+          <div id="varInspector" class="var-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">Python Solution</div>
+          <div id="codePanel" class="code-panel"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CODE_LINES = [
+      "class Solution:",
+      "    def productExceptSelf(self, nums: list[int]) -> list[int]:",
+      "        n = len(nums)",
+      "        ans = [1] * n",
+      "        prefix, suffix = 1, 1",
+      "",
+      "        for i in range(n):",
+      "            ans[i] *= prefix",
+      "            prefix *= nums[i]",
+      "",
+      "            suffixIdx = n - 1 - i",
+      "            ans[suffixIdx] *= suffix",
+      "            suffix *= nums[suffixIdx]",
+      "",
+      "        return ans"
+    ];
+
+    const PRESETS = [
+      { name: "Example 1: [1, 2, 3, 4]", nums: [1, 2, 3, 4] },
+      { name: "Example 2: [-1, 1, 0, -3, 3]", nums: [-1, 1, 0, -3, 3] },
+      { name: "Edge: Two Elements [2, 5]", nums: [2, 5] }
+    ];
+
+    function buildSteps(nums) {
+      const steps = [];
+      const n = nums.length;
+      const ans = Array(n).fill(1);
+      let prefix = 1;
+      let suffix = 1;
+
+      const snap = (opts) => {
+        steps.push({
+          nums: [...nums],
+          n,
+          ans: [...ans],
+          prefix,
+          suffix,
+          i: opts.i ?? null,
+          suffixIdx: opts.suffixIdx ?? null,
+          phase: opts.phase || "init",
+          prefixOp: opts.prefixOp || "",
+          suffixOp: opts.suffixOp || "",
+          activeLines: opts.activeLines || [],
+          changedVars: opts.changedVars || [],
+          explanation: opts.explanation,
+          done: Boolean(opts.done)
+        });
+      };
+
+      snap({
+        phase: "init",
+        activeLines: [3, 4, 5],
+        changedVars: ["n", "ans", "prefix", "suffix"],
+        explanation: `Initialize n = ${n}, ans = [${ans.join(", ")}], prefix = 1, and suffix = 1.`
+      });
+
+      for (let i = 0; i < n; i++) {
+        const prevPrefix = prefix;
+        const prevAnsI = ans[i];
+        ans[i] *= prefix;
+        prefix *= nums[i];
+
+        snap({
+          i,
+          phase: "prefix",
+          prefixOp: `ans[${i}] = ${prevAnsI} * ${prevPrefix} = ${ans[i]}; prefix = ${prevPrefix} * ${nums[i]} = ${prefix}`,
+          activeLines: [7, 8, 9],
+          changedVars: ["i", "ans", "prefix"],
+          explanation: `Iteration i = ${i}: Multiply ans[${i}] (${prevAnsI}) by prefix (${prevPrefix}) → ${ans[i]}, then update prefix *= nums[${i}] (${nums[i]}) → ${prefix}.`
+        });
+
+        const suffixIdx = n - 1 - i;
+        const prevSuffix = suffix;
+        const prevAnsS = ans[suffixIdx];
+        ans[suffixIdx] *= suffix;
+        suffix *= nums[suffixIdx];
+
+        snap({
+          i,
+          suffixIdx,
+          phase: "suffix",
+          suffixOp: `ans[${suffixIdx}] = ${prevAnsS} * ${prevSuffix} = ${ans[suffixIdx]}; suffix = ${prevSuffix} * ${nums[suffixIdx]} = ${suffix}`,
+          activeLines: [11, 12, 13],
+          changedVars: ["suffixIdx", "ans", "suffix"],
+          explanation: `Mirror index suffixIdx = ${n} - 1 - ${i} = ${suffixIdx}: Multiply ans[${suffixIdx}] (${prevAnsS}) by suffix (${prevSuffix}) → ${ans[suffixIdx]}, then update suffix *= nums[${suffixIdx}] (${nums[suffixIdx]}) → ${suffix}.`
+        });
+      }
+
+      snap({
+        phase: "done",
+        done: true,
+        activeLines: [15],
+        changedVars: [],
+        explanation: `Single pass complete! Return ans = [${ans.join(", ")}]. Each ans[k] received the product of all elements before k (via prefix) and all elements after k (via suffix).`
+      });
+
+      return steps;
+    }
+
+    let currentPresetIdx = 0;
+    let steps = [];
+    let stepIdx = 0;
+    let timer = null;
+
+    const presetBtns = document.getElementById("presetBtns");
+    const stageEl = document.getElementById("stage");
+    const explanationEl = document.getElementById("explanation");
+    const varInspectorEl = document.getElementById("varInspector");
+    const codePanelEl = document.getElementById("codePanel");
+    const stepCounterEl = document.getElementById("stepCounter");
+    const btnReset = document.getElementById("btnReset");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnPlay = document.getElementById("btnPlay");
+    const btnNext = document.getElementById("btnNext");
+    const speedSlider = document.getElementById("speedSlider");
+
+    function renderCode(activeLines) {
+      codePanelEl.innerHTML = CODE_LINES.map((line, idx) => {
+        const ln = idx + 1;
+        const isAct = activeLines.includes(ln);
+        return `<div class="code-line ${isAct ? "active" : ""}"><span class="ln">${ln}</span><span>${escapeHtml(line)}</span></div>`;
+      }).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function render() {
+      const s = steps[stepIdx];
+      stepCounterEl.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+      btnPrev.disabled = stepIdx === 0;
+      btnNext.disabled = stepIdx === steps.length - 1;
+
+      const numsCells = s.nums.map((val, idx) => {
+        const isI = s.i === idx;
+        const isS = s.suffixIdx === idx;
+        let cls = "cell";
+        if (s.done) cls += " done";
+        else if (isI && isS) cls += " both-active";
+        else if (isI) cls += " prefix-active";
+        else if (isS) cls += " suffix-active";
+
+        const badges = [];
+        if (isI) badges.push(`<span class="ptr-badge ptr-i">i=${idx}</span>`);
+        if (isS) badges.push(`<span class="ptr-badge ptr-s">suffixIdx=${idx}</span>`);
+
+        return `
+          <div class="${cls}">
+            <div class="cell-idx">nums[${idx}]</div>
+            <div class="cell-val">${val}</div>
+            <div class="cell-tag">${badges.join("")}</div>
+          </div>
+        `;
+      }).join("");
+
+      const ansCells = s.ans.map((val, idx) => {
+        const isI = s.i === idx && s.phase === "prefix";
+        const isS = s.suffixIdx === idx && s.phase === "suffix";
+        let cls = "cell";
+        if (s.done) cls += " done";
+        else if (isI) cls += " prefix-active";
+        else if (isS) cls += " suffix-active";
+
+        return `
+          <div class="${cls}">
+            <div class="cell-idx">ans[${idx}]</div>
+            <div class="cell-val">${val}</div>
+            <div class="cell-tag">${isI ? '<span class="ptr-badge ptr-i">*= prefix</span>' : isS ? '<span class="ptr-badge ptr-s">*= suffix</span>' : ""}</div>
+          </div>
+        `;
+      }).join("");
+
+      stageEl.innerHTML = `
+        <div class="array-section">
+          <div class="array-label">nums (input, read-only)</div>
+          <div class="cells-row">${numsCells}</div>
+        </div>
+        <div class="array-section">
+          <div class="array-label">ans (running output)</div>
+          <div class="cells-row">${ansCells}</div>
+        </div>
+        <div class="accumulators">
+          <div class="acc-card" style="border-color:${s.phase === 'prefix' ? 'var(--sky)' : 'var(--border)'}">
+            <div class="acc-title" style="color:var(--sky)"><span>prefix</span><span>left → right</span></div>
+            <div class="acc-val">${s.prefix}</div>
+            <div class="acc-op">${escapeHtml(s.prefixOp || "Ready")}</div>
+          </div>
+          <div class="acc-card" style="border-color:${s.phase === 'suffix' ? 'var(--indigo)' : 'var(--border)'}">
+            <div class="acc-title" style="color:var(--indigo)"><span>suffix</span><span>right → left</span></div>
+            <div class="acc-val">${s.suffix}</div>
+            <div class="acc-op">${escapeHtml(s.suffixOp || "Ready")}</div>
+          </div>
+        </div>
+      `;
+
+      explanationEl.textContent = s.explanation;
+
+      const vars = [
+        { name: "n", val: s.n },
+        { name: "i", val: s.i === null ? "None" : s.i },
+        { name: "suffixIdx", val: s.suffixIdx === null ? "None" : s.suffixIdx },
+        { name: "prefix", val: s.prefix },
+        { name: "suffix", val: s.suffix },
+        { name: "ans", val: `[${s.ans.join(", ")}]` }
+      ];
+      varInspectorEl.innerHTML = vars.map(v => `
+        <div class="var-item ${s.changedVars.includes(v.name) ? "changed" : ""}">
+          <div class="var-name">${v.name}</div>
+          <div class="var-val">${escapeHtml(v.val)}</div>
+        </div>
+      `).join("");
+
+      renderCode(s.activeLines);
+    }
+
+    function stopPlay() {
+      if (timer) { clearInterval(timer); timer = null; }
+      btnPlay.textContent = "Play";
+    }
+
+    function togglePlay() {
+      if (timer) { stopPlay(); return; }
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      btnPlay.textContent = "Pause";
+      const delay = 1750 - Number(speedSlider.value);
+      timer = setInterval(() => {
+        if (stepIdx < steps.length - 1) {
+          stepIdx++;
+          render();
+        } else {
+          stopPlay();
+        }
+      }, delay);
+    }
+
+    function loadPreset(idx) {
+      stopPlay();
+      currentPresetIdx = idx;
+      steps = buildSteps(PRESETS[idx].nums);
+      stepIdx = 0;
+      Array.from(presetBtns.children).forEach((b, i) => b.classList.toggle("active", i === idx));
+      render();
+    }
+
+    PRESETS.forEach((p, idx) => {
+      const btn = document.createElement("button");
+      btn.textContent = p.name;
+      btn.addEventListener("click", () => loadPreset(idx));
+      presetBtns.appendChild(btn);
+    });
+
+    btnReset.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+    btnPrev.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+    btnNext.addEventListener("click", () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } });
+    btnPlay.addEventListener("click", togglePlay);
+    speedSlider.addEventListener("input", () => { if (timer) { stopPlay(); togglePlay(); } });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      if (e.key === "ArrowLeft") btnPrev.click();
+      else if (e.key === "ArrowRight") btnNext.click();
+      else if (e.key === " ") { e.preventDefault(); btnPlay.click(); }
+      else if (e.key.toLowerCase() === "r") btnReset.click();
+    });
+
+    loadPreset(0);
+  </script>
+</body>
+</html>

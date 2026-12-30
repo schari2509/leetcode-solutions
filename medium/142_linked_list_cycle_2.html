@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>142. Linked List Cycle II — Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --inset: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #f87171;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px;
+  }
+  .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title-row h1 { font-size: 1.35rem; font-weight: 700; }
+  .badge-med {
+    font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase;
+    background: rgba(251, 191, 36, 0.15); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; padding: 4px 10px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill strong { color: var(--sky); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    font-family: inherit; font-size: 0.85rem; background: var(--inset); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--sky); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--sky); color: var(--sky); font-weight: 600; }
+  input[type="range"] { accent-color: var(--sky); cursor: pointer; }
+  .step-counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem; padding: 6px 12px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border);
+  }
+
+  .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .section-title {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .stage-block {
+    background: var(--inset); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  }
+  .stage-block:last-child { margin-bottom: 0; }
+  .phase-banner {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+    margin-bottom: 10px;
+  }
+  .phase-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 6px;
+    background: rgba(56, 189, 248, 0.15); border: 1px solid var(--sky); color: var(--sky);
+  }
+  .phase-chip.p2 { background: rgba(167, 139, 250, 0.15); border-color: var(--violet); color: var(--violet); }
+  .phase-chip.done { background: rgba(52, 211, 153, 0.15); border-color: var(--emerald); color: var(--emerald); }
+  .phase-chip.none { background: rgba(248, 113, 113, 0.15); border-color: var(--rose); color: var(--rose); }
+
+  .svg-wrap { width: 100%; overflow-x: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  .explain-box {
+    font-size: 0.94rem; line-height: 1.6; color: var(--text);
+    background: var(--inset); border-left: 3px solid var(--sky);
+    padding: 12px 14px; border-radius: 0 8px 8px 0;
+  }
+  .explain-box.done { border-left-color: var(--emerald); }
+  .explain-box.none { border-left-color: var(--rose); }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .var-card { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .var-card.wide { grid-column: span 2; }
+  .var-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86rem; font-weight: 600; color: var(--sky); margin-top: 2px; }
+
+  .code-wrap {
+    background: var(--inset); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem;
+  }
+  .code-line { display: flex; padding: 2px 10px; border-left: 3px solid transparent; white-space: pre; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+  .ln { width: 28px; color: #475569; user-select: none; flex-shrink: 0; }
+  .code-text { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>142. Linked List Cycle II</h1>
+      <span class="badge-med">Medium</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(n)</strong> Floyd's algorithm</span>
+      <span class="pill">Space: <strong>O(1)</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="control-group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <label for="speedRange">Speed:</label>
+        <input id="speedRange" type="range" min="100" max="1500" step="50" value="700">
+        <span id="speedLabel" class="pill">700ms</span>
+      </div>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>Floyd's Tortoise &amp; Hare Graph</span>
+          <span id="posPill" class="pill">pos = 1</span>
+        </div>
+
+        <div class="stage-block">
+          <div class="phase-banner">
+            <span id="phaseChip" class="phase-chip">Phase 1: Cycle Detection</span>
+            <span id="meetPill" class="pill">slow != fast</span>
+          </div>
+          <div class="svg-wrap"><svg id="graphSvg"></svg></div>
+          <div class="legend">
+            <div class="legend-item"><span class="dot" style="background:var(--sky)"></span>slow pointer</div>
+            <div class="legend-item"><span class="dot" style="background:var(--amber)"></span>fast pointer</div>
+            <div class="legend-item"><span class="dot" style="background:var(--violet)"></span>entry pointer</div>
+            <div class="legend-item"><span class="dot" style="background:var(--emerald)"></span>cycle start / result</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div id="explainBox" class="explain-box"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live Variable Inspector</div>
+        <div id="varsGrid" class="vars-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Solution (142_linked_list_cycle_2.py)</div>
+        <div id="codePanel" class="code-wrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PY_CODE = [
+    "class Solution:",
+    "    def detectCycle(self, head: ListNode | None) -> ListNode | None:",
+    "        slow = head",
+    "        fast = head",
+    "",
+    "        while fast and fast.next:",
+    "            slow = slow.next",
+    "            fast = fast.next.next",
+    "",
+    "            if slow == fast:",
+    "                break",
+    "        else:",
+    "            return None",
+    "",
+    "        entry = head",
+    "        while entry != slow:",
+    "            entry = entry.next",
+    "            slow = slow.next",
+    "",
+    "        return entry"
+  ];
+
+  const PRESETS = [
+    { name: "Example 1: head = [3, 2, 0, -4], pos = 1", vals: [3, 2, 0, -4], pos: 1 },
+    { name: "Example 2: head = [1, 2], pos = 0", vals: [1, 2], pos: 0 },
+    { name: "Edge Case (No Cycle): head = [1, 2, 3], pos = -1", vals: [1, 2, 3], pos: -1 }
+  ];
+
+  function buildSteps(vals, pos) {
+    const steps = [];
+    const n = vals.length;
+    const nextIdx = (idx) => {
+      if (idx === null || idx < 0 || idx >= n) return null;
+      if (idx + 1 < n) return idx + 1;
+      return pos >= 0 ? pos : null;
+    };
+    const fmtNode = (idx) => (idx === null ? "None" : `Node[${idx}](val=${vals[idx]})`);
+
+    let slow = n > 0 ? 0 : null;
+    let fast = n > 0 ? 0 : null;
+    let entry = null;
+
+    const snap = (opts) => {
+      steps.push({
+        vals: [...vals],
+        pos,
+        slow,
+        fast,
+        entry,
+        meetingIdx: opts.meetingIdx ?? null,
+        resultIdx: opts.resultIdx !== undefined ? opts.resultIdx : undefined,
+        phase: opts.phase,
+        activeLine: opts.activeLine,
+        tone: opts.tone || "normal",
+        explanation: opts.explanation
+      });
+    };
+
+    snap({
+      phase: "Phase 1: Cycle Detection",
+      activeLine: 4,
+      explanation: `Initialize slow = head (${fmtNode(slow)}) and fast = head (${fmtNode(fast)}).`
+    });
+
+    let foundCycle = false;
+    while (fast !== null && nextIdx(fast) !== null) {
+      slow = nextIdx(slow);
+      const midFast = nextIdx(fast);
+      fast = nextIdx(midFast);
+
+      snap({
+        phase: "Phase 1: Cycle Detection",
+        activeLine: 8,
+        explanation: `Advance slow by 1 -> ${fmtNode(slow)}, and fast by 2 -> ${fmtNode(fast)}.`
+      });
+
+      if (slow === fast) {
+        foundCycle = true;
+        snap({
+          phase: "Cycle Detected!",
+          meetingIdx: slow,
+          activeLine: 11,
+          tone: "done",
+          explanation: `slow == fast at ${fmtNode(slow)}! Cycle confirmed; break out of Phase 1 loop.`
+        });
+        break;
+      }
+    }
+
+    if (!foundCycle) {
+      snap({
+        phase: "No Cycle (return None)",
+        resultIdx: null,
+        activeLine: 13,
+        tone: "none",
+        explanation: `Loop ended without slow == fast (${fast === null ? "fast is None" : "fast.next is None"}). Execute else: return None.`
+      });
+      return steps;
+    }
+
+    entry = 0;
+    snap({
+      phase: "Phase 2: Find Cycle Entrance",
+      meetingIdx: slow,
+      activeLine: 15,
+      explanation: `Set entry = head (${fmtNode(entry)}). Both entry and slow will advance 1 step at a time until entry == slow.`
+    });
+
+    while (entry !== slow) {
+      entry = nextIdx(entry);
+      slow = nextIdx(slow);
+      snap({
+        phase: "Phase 2: Find Cycle Entrance",
+        activeLine: 18,
+        explanation: `Advance entry -> ${fmtNode(entry)} and slow -> ${fmtNode(slow)}.`
+      });
+    }
+
+    snap({
+      phase: "Cycle Entrance Found",
+      resultIdx: entry,
+      activeLine: 20,
+      tone: "done",
+      explanation: `entry == slow at ${fmtNode(entry)}! Return entry (cycle begins at node index ${entry}).`
+    });
+
+    return steps;
+  }
+
+  let steps = [];
+  let idx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const btnReset = document.getElementById("btnReset");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnNext = document.getElementById("btnNext");
+  const speedRange = document.getElementById("speedRange");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+
+  PRESETS.forEach((p, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = p.name;
+    presetSelect.appendChild(opt);
+  });
+
+  function renderCode(activeLine) {
+    const panel = document.getElementById("codePanel");
+    panel.innerHTML = "";
+    PY_CODE.forEach((line, n) => {
+      const ln = n + 1;
+      const row = document.createElement("div");
+      row.className = "code-line" + (ln === activeLine ? " active" : "");
+      const num = document.createElement("span");
+      num.className = "ln";
+      num.textContent = String(ln).padStart(2, " ");
+      const txt = document.createElement("span");
+      txt.className = "code-text";
+      txt.textContent = line || " ";
+      row.appendChild(num);
+      row.appendChild(txt);
+      panel.appendChild(row);
+    });
+  }
+
+  function renderGraph(s) {
+    const svg = document.getElementById("graphSvg");
+    const n = s.vals.length;
+    const spacing = 125;
+    const startX = 70;
+    const width = Math.max(540, startX * 2 + n * spacing);
+    const height = 230;
+    const cy = 96;
+
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("width", "100%");
+    svg.innerHTML = "";
+    const ns = "http://www.w3.org/2000/svg";
+
+    const defs = document.createElementNS(ns, "defs");
+    const mkArrow = (id, color) => {
+      const m = document.createElementNS(ns, "marker");
+      m.setAttribute("id", id);
+      m.setAttribute("markerWidth", "8");
+      m.setAttribute("markerHeight", "8");
+      m.setAttribute("refX", "7");
+      m.setAttribute("refY", "3");
+      m.setAttribute("orient", "auto");
+      const p = document.createElementNS(ns, "path");
+      p.setAttribute("d", "M0,0 L0,6 L7,3 z");
+      p.setAttribute("fill", color);
+      m.appendChild(p);
+      return m;
+    };
+    defs.appendChild(mkArrow("arr-norm", "#64748b"));
+    defs.appendChild(mkArrow("arr-cyc", "#34d399"));
+    svg.appendChild(defs);
+
+    const xOf = (k) => startX + k * spacing;
+
+    // Forward edges
+    for (let k = 0; k < n - 1; k++) {
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", xOf(k) + 27);
+      line.setAttribute("y1", cy);
+      line.setAttribute("x2", xOf(k + 1) - 29);
+      line.setAttribute("y2", cy);
+      line.setAttribute("stroke", "#64748b");
+      line.setAttribute("stroke-width", "2");
+      line.setAttribute("marker-end", "url(#arr-norm)");
+      svg.appendChild(line);
+    }
+
+    // Tail edge: either None or curved cycle back-edge
+    if (s.pos >= 0 && n > 0) {
+      const x1 = xOf(n - 1);
+      const x2 = xOf(s.pos);
+      const path = document.createElementNS(ns, "path");
+      const arcDepth = 72 + (n - 1 - s.pos) * 14;
+      const d = `M ${x1} ${cy + 27} Q ${(x1 + x2) / 2} ${cy + arcDepth} ${x2} ${cy + 29}`;
+      path.setAttribute("d", d);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "#34d399");
+      path.setAttribute("stroke-width", "2.2");
+      path.setAttribute("stroke-dasharray", "5,3");
+      path.setAttribute("marker-end", "url(#arr-cyc)");
+      svg.appendChild(path);
+
+      const lbl = document.createElementNS(ns, "text");
+      lbl.setAttribute("x", (x1 + x2) / 2);
+      lbl.setAttribute("y", cy + arcDepth * 0.68 + 16);
+      lbl.setAttribute("text-anchor", "middle");
+      lbl.setAttribute("fill", "#34d399");
+      lbl.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace");
+      lbl.setAttribute("font-size", "11");
+      lbl.textContent = `tail.next -> idx ${s.pos}`;
+      svg.appendChild(lbl);
+    } else if (n > 0) {
+      const xEnd = xOf(n - 1) + 75;
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", xOf(n - 1) + 27);
+      line.setAttribute("y1", cy);
+      line.setAttribute("x2", xEnd - 12);
+      line.setAttribute("y2", cy);
+      line.setAttribute("stroke", "#64748b");
+      line.setAttribute("stroke-width", "2");
+      line.setAttribute("marker-end", "url(#arr-norm)");
+      svg.appendChild(line);
+
+      const noneTxt = document.createElementNS(ns, "text");
+      noneTxt.setAttribute("x", xEnd + 16);
+      noneTxt.setAttribute("y", cy + 4);
+      noneTxt.setAttribute("text-anchor", "middle");
+      noneTxt.setAttribute("fill", "#94a3b8");
+      noneTxt.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace");
+      noneTxt.setAttribute("font-size", "12");
+      noneTxt.textContent = "None";
+      svg.appendChild(noneTxt);
+    }
+
+    // Nodes
+    for (let k = 0; k < n; k++) {
+      const cx = xOf(k);
+      const isResult = s.resultIdx === k;
+      const isPos = s.pos === k;
+      const c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", cx);
+      c.setAttribute("cy", cy);
+      c.setAttribute("r", 26);
+      c.setAttribute("fill", isResult ? "#065f46" : "#1e293b");
+      c.setAttribute("stroke", isResult ? "#34d399" : isPos ? "#34d399" : "#475569");
+      c.setAttribute("stroke-width", isResult || isPos ? "2.6" : "2");
+      svg.appendChild(c);
+
+      const valTxt = document.createElementNS(ns, "text");
+      valTxt.setAttribute("x", cx);
+      valTxt.setAttribute("y", cy + 5);
+      valTxt.setAttribute("text-anchor", "middle");
+      valTxt.setAttribute("fill", "#f1f5f9");
+      valTxt.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace");
+      valTxt.setAttribute("font-size", "14");
+      valTxt.setAttribute("font-weight", "700");
+      valTxt.textContent = String(s.vals[k]);
+      svg.appendChild(valTxt);
+
+      const idxTxt = document.createElementNS(ns, "text");
+      idxTxt.setAttribute("x", cx);
+      idxTxt.setAttribute("y", cy - 33);
+      idxTxt.setAttribute("text-anchor", "middle");
+      idxTxt.setAttribute("fill", "#64748b");
+      idxTxt.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace");
+      idxTxt.setAttribute("font-size", "11");
+      idxTxt.textContent = k === 0 ? `head [0]` : `[${k}]`;
+      svg.appendChild(idxTxt);
+
+      // Pointer badges stacked above/below
+      const ptrs = [];
+      if (s.slow === k) ptrs.push({ label: "slow", color: "#38bdf8", bg: "rgba(56,189,248,0.2)" });
+      if (s.fast === k) ptrs.push({ label: "fast", color: "#fbbf24", bg: "rgba(251,191,36,0.2)" });
+      if (s.entry === k) ptrs.push({ label: "entry", color: "#a78bfa", bg: "rgba(167,139,250,0.2)" });
+
+      ptrs.forEach((p, pIdx) => {
+        const yBase = cy - 58 - pIdx * 20;
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", cx - 24);
+        rect.setAttribute("y", yBase - 12);
+        rect.setAttribute("width", 48);
+        rect.setAttribute("height", 17);
+        rect.setAttribute("rx", 4);
+        rect.setAttribute("fill", p.bg);
+        rect.setAttribute("stroke", p.color);
+        rect.setAttribute("stroke-width", "1");
+        svg.appendChild(rect);
+
+        const pt = document.createElementNS(ns, "text");
+        pt.setAttribute("x", cx);
+        pt.setAttribute("y", yBase);
+        pt.setAttribute("text-anchor", "middle");
+        pt.setAttribute("fill", p.color);
+        pt.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace");
+        pt.setAttribute("font-size", "10.5");
+        pt.setAttribute("font-weight", "700");
+        pt.textContent = p.label;
+        svg.appendChild(pt);
+      });
+    }
+  }
+
+  function render() {
+    const s = steps[idx];
+    stepCounter.textContent = `Step ${idx + 1} / ${steps.length}`;
+    btnPrev.disabled = idx === 0;
+    btnReset.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+
+    document.getElementById("posPill").textContent = s.pos >= 0 ? `cycle pos = ${s.pos}` : "pos = -1 (acyclic)";
+
+    const phaseChip = document.getElementById("phaseChip");
+    phaseChip.textContent = s.phase;
+    phaseChip.className = "phase-chip" +
+      (s.tone === "done" ? " done" : s.tone === "none" ? " none" : s.entry !== null ? " p2" : "");
+
+    const meetPill = document.getElementById("meetPill");
+    if (s.entry !== null) {
+      meetPill.textContent = s.entry === s.slow ? `entry == slow (idx ${s.entry})` : `entry=${s.entry}, slow=${s.slow}`;
+    } else {
+      meetPill.textContent = s.slow === s.fast && s.slow !== null ? `slow == fast (idx ${s.slow})` : `slow=${s.slow ?? "None"}, fast=${s.fast ?? "None"}`;
+    }
+
+    renderGraph(s);
+
+    const exp = document.getElementById("explainBox");
+    exp.className = "explain-box" + (s.tone !== "normal" ? ` ${s.tone}` : "");
+    exp.textContent = s.explanation;
+
+    const fmt = (i) => (i === null ? "None" : `idx ${i} (val=${s.vals[i]})`);
+    const vars = [
+      { name: "head", val: s.vals.length ? `idx 0 (val=${s.vals[0]})` : "None" },
+      { name: "slow", val: fmt(s.slow) },
+      { name: "fast", val: fmt(s.fast) },
+      { name: "entry", val: s.entry === null ? "not initialized" : fmt(s.entry) },
+      { name: "return value", val: s.resultIdx === undefined ? "—" : s.resultIdx === null ? "None" : fmt(s.resultIdx), wide: true }
+    ];
+    const varsGrid = document.getElementById("varsGrid");
+    varsGrid.innerHTML = "";
+    vars.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "var-card" + (v.wide ? " wide" : "");
+      const n = document.createElement("div");
+      n.className = "var-name";
+      n.textContent = v.name;
+      const val = document.createElement("div");
+      val.className = "var-val";
+      val.textContent = v.val;
+      card.appendChild(n);
+      card.appendChild(val);
+      varsGrid.appendChild(card);
+    });
+
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; btnPlay.textContent = "Play"; } }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (idx >= steps.length - 1) idx = 0;
+    btnPlay.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx < steps.length - 1) { idx++; render(); } else { stopPlay(); }
+    }, Number(speedRange.value));
+  }
+  function loadPreset(pIdx) {
+    stopPlay();
+    const p = PRESETS[pIdx];
+    steps = buildSteps(p.vals, p.pos);
+    idx = 0;
+    render();
+  }
+
+  presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+  btnReset.addEventListener("click", () => { stopPlay(); idx = 0; render(); });
+  btnPrev.addEventListener("click", () => { stopPlay(); if (idx > 0) { idx--; render(); } });
+  btnNext.addEventListener("click", () => { stopPlay(); if (idx < steps.length - 1) { idx++; render(); } });
+  btnPlay.addEventListener("click", togglePlay);
+  speedRange.addEventListener("input", () => {
+    speedLabel.textContent = `${speedRange.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  loadPreset(0);
+})();
+</script>
+</body>
+</html>

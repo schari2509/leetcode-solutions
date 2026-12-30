@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>17. Letter Combinations of a Phone Number</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #0b1220;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --active: #f59e0b;
+    --matched: #22c55e;
+    --visited: #818cf8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.45; padding: 20px; }
+  .app { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .title-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.25rem; font-weight: 700; color: #f8fafc; }
+  .badge {
+    font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+  .complexity { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--mono); font-size: 0.8rem; }
+  .pill { background: var(--card-alt); border: 1px solid var(--border); padding: 4px 10px; border-radius: 8px; color: var(--muted); }
+  .pill strong { color: var(--accent); }
+  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  select, button {
+    background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 12px; font-size: 0.85rem; cursor: pointer; font-family: var(--sans);
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
+  button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .speed-wrap { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); font-weight: 600; }
+  .main-grid { display: grid; grid-template-columns: 1.38fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px 0; font-weight: 700; }
+  .stage-box {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; display: grid; grid-template-columns: 210px 1fr; gap: 16px; align-items: start;
+  }
+  @media (max-width: 680px) { .stage-box { grid-template-columns: 1fr; } }
+  .keypad {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .key-btn {
+    border: 1px solid var(--border); border-radius: 8px; background: #131d31; padding: 8px 4px;
+    text-align: center; font-family: var(--mono);
+  }
+  .key-btn .d { font-size: 1rem; font-weight: 700; color: #f8fafc; }
+  .key-btn .l { font-size: 0.7rem; color: var(--muted); letter-spacing: 0.06em; }
+  .key-btn.active-key { border-color: var(--active); background: rgba(245, 158, 11, 0.2); }
+  .key-btn.active-key .d { color: #fde68a; }
+  .key-btn.used-key { border-color: rgba(56, 189, 248, 0.45); }
+  .lanes { display: flex; flex-direction: column; gap: 12px; }
+  .digit-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .d-pill {
+    padding: 4px 10px; border-radius: 6px; font-family: var(--mono); font-weight: 700; font-size: 0.85rem;
+    border: 1px solid var(--border); background: #131d31; color: var(--muted);
+  }
+  .d-pill.cur { border-color: var(--active); background: rgba(245, 158, 11, 0.2); color: #fde68a; }
+  .d-pill.done { border-color: var(--accent); color: #7dd3fc; }
+  .comb-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+  .comb-pill {
+    padding: 4px 9px; border-radius: 7px; font-family: var(--mono); font-size: 0.84rem; font-weight: 700;
+    border: 1px solid var(--border); background: #131d31; color: #e2e8f0;
+  }
+  .comb-pill.active-comb { border-color: var(--visited); background: rgba(129, 140, 248, 0.2); color: #ddd6fe; }
+  .comb-pill.new-comb { border-color: var(--matched); background: rgba(34, 197, 94, 0.16); color: #86efac; }
+  .comb-pill.latest-comb { border-color: var(--active); background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+  .explain-box {
+    background: rgba(56, 189, 248, 0.08); border-left: 3px solid var(--accent);
+    padding: 12px 14px; border-radius: 0 8px 8px 0; font-size: 0.92rem; color: #f1f5f9;
+  }
+  .vars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .var-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-family: var(--mono); }
+  .var-name { font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
+  .var-val { font-size: 0.95rem; font-weight: 700; color: #f8fafc; word-break: break-word; }
+  .code-panel { background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px; padding: 8px 0; font-family: var(--mono); font-size: 0.76rem; overflow-x: auto; }
+  .code-line { display: flex; padding: 2px 14px; white-space: pre; color: #cbd5e1; }
+  .code-line.active { background: rgba(56, 189, 248, 0.16); border-left: 3px solid var(--accent); padding-left: 11px; color: #ffffff; }
+  .ln { width: 28px; color: #64748b; user-select: none; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card header">
+    <div class="title-wrap">
+      <h1>17. Letter Combinations of a Phone Number</h1>
+      <span class="badge">Medium</span>
+    </div>
+    <div class="complexity">
+      <div class="pill">Time: <strong>O(4^n * n)</strong></div>
+      <div class="pill">Space: <strong>O(4^n * n)</strong></div>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="control-group">
+      <label for="presetSelect" style="font-size:0.84rem;color:var(--muted);">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <span>Speed</span>
+        <input id="speedSlider" type="range" min="120" max="1500" step="40" value="550" />
+        <span id="speedLabel" style="font-family:var(--mono);width:48px;">550ms</span>
+      </div>
+      <div class="step-counter" id="stepCounter">Step 1 / 1</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+      <h2 class="section-title" style="margin:0;">Phone Keypad &amp; Iterative Layer Expansion</h2>
+
+      <div class="stage-box">
+        <div>
+          <div class="section-title" style="margin-bottom:8px;">maps (Phone Keypad)</div>
+          <div id="keypad" class="keypad"></div>
+        </div>
+        <div class="lanes">
+          <div>
+            <div class="section-title" style="margin-bottom:6px;">digits</div>
+            <div id="digitPills" class="digit-pills"></div>
+          </div>
+          <div>
+            <div class="section-title" style="margin-bottom:6px;">ans (Current Frontier)</div>
+            <div id="ansList" class="comb-list"></div>
+          </div>
+          <div>
+            <div class="section-title" style="margin-bottom:6px;">newAns (Next Layer)</div>
+            <div id="newAnsList" class="comb-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="explain-box" id="explainBox"></div>
+
+      <div>
+        <h2 class="section-title">Variables &amp; State</h2>
+        <div class="vars-grid" id="varsGrid"></div>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+      <h2 class="section-title" style="margin:0;">Python Solution (Exact Algorithm)</h2>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CODE_LINES = [
+  "class Solution:",
+  "    def letterCombinations(self, digits: str) -> list[str]:",
+  "        if not digits:",
+  "            return []",
+  "",
+  "        maps = {",
+  "            '2': 'abc', '3': 'def', '4': 'ghi', '5': 'jkl',",
+  "            '6': 'mno', '7': 'pqrs', '8': 'tuv', '9': 'wxyz'",
+  "        }",
+  "",
+  "        ans = ['']",
+  "        for digit in digits:",
+  "            letters = maps[digit]",
+  "            newAns = []",
+  "            for comb in ans:",
+  "                for letter in letters:",
+  "                    newAns.append(comb + letter)",
+  "            ans = newAns",
+  "",
+  "        return ans"
+];
+
+const MAPS = {
+  "2": "abc", "3": "def", "4": "ghi", "5": "jkl",
+  "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"
+};
+
+const PRESETS = [
+  { label: 'Example 1: digits = "23"', digits: "23" },
+  { label: 'Example 2: digits = "2"', digits: "2" },
+  { label: 'Edge Case: digits = "" (empty)', digits: "" },
+  { label: '4-letter key: digits = "79"', digits: "79" }
+];
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function buildSteps(digits) {
+  const steps = [];
+  if (!digits) {
+    steps.push({
+      digits, digitIdx: -1, digit: null, letters: null,
+      ans: [], newAns: [], comb: null, letter: null, justAdded: false,
+      line: 3, explain: 'digits is empty (""), so return [] immediately.'
+    });
+    steps.push({
+      digits, digitIdx: -1, digit: null, letters: null,
+      ans: [], newAns: [], comb: null, letter: null, justAdded: false,
+      line: 4, explain: "Returned []."
+    });
+    return steps;
+  }
+
+  let ans = [""];
+  let newAns = [];
+  steps.push({
+    digits, digitIdx: -1, digit: null, letters: null,
+    ans: [...ans], newAns: [], comb: null, letter: null, justAdded: false,
+    line: 11, explain: `Initialize maps and ans = [''] for digits = "${digits}".`
+  });
+
+  for (let di = 0; di < digits.length; di++) {
+    const digit = digits[di];
+    const letters = MAPS[digit];
+    newAns = [];
+    steps.push({
+      digits, digitIdx: di, digit, letters,
+      ans: [...ans], newAns: [...newAns], comb: null, letter: null, justAdded: false,
+      line: 14, explain: `Process digit = '${digit}' -> letters = '${letters}'. Initialize newAns = [].`
+    });
+
+    for (const comb of ans) {
+      for (const letter of letters) {
+        const nextComb = comb + letter;
+        newAns.push(nextComb);
+        steps.push({
+          digits, digitIdx: di, digit, letters,
+          ans: [...ans], newAns: [...newAns], comb, letter, justAdded: true,
+          line: 17, explain: `comb = '${comb}', letter = '${letter}': append '${nextComb}' to newAns.`
+        });
+      }
+    }
+
+    ans = newAns;
+    steps.push({
+      digits, digitIdx: di, digit, letters,
+      ans: [...ans], newAns: [...newAns], comb: null, letter: null, justAdded: false,
+      line: 18, explain: `Layer complete for digit '${digit}'. Set ans = newAns (${ans.length} combinations).`
+    });
+  }
+
+  steps.push({
+    digits, digitIdx: digits.length, digit: null, letters: null,
+    ans: [...ans], newAns: [], comb: null, letter: null, justAdded: false,
+    line: 20, explain: `All digits processed. Return ans (${ans.length} combinations).`
+  });
+  return steps;
+}
+
+let steps = [];
+let stepIdx = 0;
+let timer = null;
+
+const presetSelect = document.getElementById("presetSelect");
+const btnReset = document.getElementById("btnReset");
+const btnPrev = document.getElementById("btnPrev");
+const btnPlay = document.getElementById("btnPlay");
+const btnNext = document.getElementById("btnNext");
+const speedSlider = document.getElementById("speedSlider");
+const speedLabel = document.getElementById("speedLabel");
+const stepCounter = document.getElementById("stepCounter");
+const keypad = document.getElementById("keypad");
+const digitPills = document.getElementById("digitPills");
+const ansList = document.getElementById("ansList");
+const newAnsList = document.getElementById("newAnsList");
+const explainBox = document.getElementById("explainBox");
+const varsGrid = document.getElementById("varsGrid");
+const codePanel = document.getElementById("codePanel");
+
+PRESETS.forEach((p, idx) => {
+  const opt = document.createElement("option");
+  opt.value = idx;
+  opt.textContent = p.label;
+  presetSelect.appendChild(opt);
+});
+
+function renderCode(activeLine) {
+  codePanel.innerHTML = CODE_LINES.map((line, i) => {
+    const ln = i + 1;
+    const cls = ln === activeLine ? "code-line active" : "code-line";
+    return `<div class="${cls}"><span class="ln">${ln}</span><span>${escHtml(line) || " "}</span></div>`;
+  }).join("");
+}
+
+function render() {
+  const st = steps[stepIdx];
+  stepCounter.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+  btnPrev.disabled = stepIdx === 0;
+  btnNext.disabled = stepIdx === steps.length - 1;
+  btnPlay.textContent = timer ? "Pause" : "Play";
+
+  const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+  keypad.innerHTML = keys.map(k => {
+    const letters = MAPS[k] || "---";
+    const isActive = k === st.digit;
+    const isUsed = st.digits.includes(k);
+    let cls = "key-btn";
+    if (isActive) cls += " active-key";
+    else if (isUsed) cls += " used-key";
+    return `<div class="${cls}"><div class="d">${k}</div><div class="l">${letters}</div></div>`;
+  }).join("");
+
+  digitPills.innerHTML = st.digits.length === 0
+    ? `<span style="font-family:var(--mono);font-size:0.8rem;color:var(--muted);">"" (empty)</span>`
+    : st.digits.split("").map((d, idx) => {
+        let cls = "d-pill";
+        if (idx === st.digitIdx) cls += " cur";
+        else if (idx < st.digitIdx) cls += " done";
+        return `<span class="${cls}">${d} (${MAPS[d]})</span>`;
+      }).join("");
+
+  ansList.innerHTML = st.ans.length === 0
+    ? `<span style="font-family:var(--mono);font-size:0.8rem;color:var(--muted);">[]</span>`
+    : st.ans.map(c => `<span class="comb-pill ${c === st.comb ? "active-comb" : ""}">'${escHtml(c)}'</span>`).join("");
+
+  newAnsList.innerHTML = st.newAns.length === 0
+    ? `<span style="font-family:var(--mono);font-size:0.8rem;color:var(--muted);">[]</span>`
+    : st.newAns.map((c, idx) => {
+        const cls = st.justAdded && idx === st.newAns.length - 1 ? "comb-pill latest-comb" : "comb-pill new-comb";
+        return `<span class="${cls}">'${escHtml(c)}'</span>`;
+      }).join("");
+
+  explainBox.textContent = st.explain;
+
+  const vars = [
+    ["digits", `"${st.digits}"`],
+    ["digit", st.digit === null ? "-" : `'${st.digit}'`],
+    ["letters", st.letters === null ? "-" : `'${st.letters}'`],
+    ["comb", st.comb === null ? "-" : `'${st.comb}'`],
+    ["letter", st.letter === null ? "-" : `'${st.letter}'`],
+    ["len(ans)", st.ans.length],
+    ["len(newAns)", st.newAns.length]
+  ];
+  varsGrid.innerHTML = vars.map(([k, v]) =>
+    `<div class="var-card"><div class="var-name">${escHtml(k)}</div><div class="var-val">${escHtml(v)}</div></div>`
+  ).join("");
+
+  renderCode(st.line);
+}
+
+function stopPlay() {
+  if (timer) { clearInterval(timer); timer = null; }
+  btnPlay.textContent = "Play";
+}
+
+function togglePlay() {
+  if (timer) { stopPlay(); return; }
+  if (stepIdx >= steps.length - 1) stepIdx = 0;
+  timer = setInterval(() => {
+    if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+    else stopPlay();
+  }, Number(speedSlider.value));
+  render();
+}
+
+function loadPreset(idx) {
+  stopPlay();
+  steps = buildSteps(PRESETS[idx].digits);
+  stepIdx = 0;
+  render();
+}
+
+presetSelect.addEventListener("change", e => loadPreset(Number(e.target.value)));
+btnReset.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+btnPrev.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+btnNext.addEventListener("click", () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } });
+btnPlay.addEventListener("click", togglePlay);
+speedSlider.addEventListener("input", () => {
+  speedLabel.textContent = `${speedSlider.value}ms`;
+  if (timer) { stopPlay(); togglePlay(); }
+});
+
+loadPreset(0);
+</script>
+</body>
+</html>

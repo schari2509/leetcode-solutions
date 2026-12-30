@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>207. Course Schedule — Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --inset: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #f87171;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px;
+  }
+  .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title-row h1 { font-size: 1.35rem; font-weight: 700; }
+  .badge-med {
+    font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase;
+    background: rgba(251, 191, 36, 0.15); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; padding: 4px 10px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill strong { color: var(--sky); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    font-family: inherit; font-size: 0.85rem; background: var(--inset); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--sky); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--sky); color: var(--sky); font-weight: 600; }
+  input[type="range"] { accent-color: var(--sky); cursor: pointer; }
+  .step-counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem; padding: 6px 12px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border);
+  }
+
+  .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .section-title {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .stage-block {
+    background: var(--inset); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  }
+  .stage-block:last-child { margin-bottom: 0; }
+  .sub-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; color: var(--muted); margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .svg-wrap { width: 100%; display: flex; justify-content: center; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  .queue-row { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; align-items: center; }
+  .q-item {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.88rem; font-weight: 700; padding: 5px 12px; border-radius: 8px;
+    background: rgba(251, 191, 36, 0.16); border: 1px solid var(--amber); color: var(--amber);
+  }
+  .indeg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .indeg-cell {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem; padding: 6px 10px; border-radius: 8px;
+    background: var(--card); border: 1px solid var(--border);
+  }
+  .indeg-cell.zero { border-color: var(--emerald); color: var(--emerald); }
+  .indeg-cell.active { border-color: var(--sky); color: var(--sky); }
+  .empty-hint { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; color: var(--muted); font-style: italic; }
+
+  .explain-box {
+    font-size: 0.94rem; line-height: 1.6; color: var(--text);
+    background: var(--inset); border-left: 3px solid var(--sky);
+    padding: 12px 14px; border-radius: 0 8px 8px 0;
+  }
+  .explain-box.done { border-left-color: var(--emerald); }
+  .explain-box.fail { border-left-color: var(--rose); }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .var-card { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .var-card.wide { grid-column: span 2; }
+  .var-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; font-weight: 600; color: var(--sky); margin-top: 2px; word-break: break-word; }
+
+  .code-wrap {
+    background: var(--inset); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.76rem;
+  }
+  .code-line { display: flex; padding: 1.5px 10px; border-left: 3px solid transparent; white-space: pre; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+  .ln { width: 28px; color: #475569; user-select: none; flex-shrink: 0; }
+  .code-text { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>207. Course Schedule</h1>
+      <span class="badge-med">Medium</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(V + E)</strong> Kahn's BFS</span>
+      <span class="pill">Space: <strong>O(V + E)</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="control-group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <label for="speedRange">Speed:</label>
+        <input id="speedRange" type="range" min="100" max="1500" step="50" value="700">
+        <span id="speedLabel" class="pill">700ms</span>
+      </div>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>Prerequisite Graph &amp; Kahn's Topological BFS</span>
+          <span id="visPill" class="pill">visited = 0 / 2</span>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>Directed Graph (v -&gt; u means take v before u)</span><span id="resPill">canFinish: —</span></div>
+          <div class="svg-wrap"><svg id="graphSvg"></svg></div>
+          <div class="legend">
+            <div class="legend-item"><span class="dot" style="background:var(--sky)"></span>Active course</div>
+            <div class="legend-item"><span class="dot" style="background:var(--amber)"></span>In queue (inDegree == 0)</div>
+            <div class="legend-item"><span class="dot" style="background:var(--emerald)"></span>Visited / completed</div>
+            <div class="legend-item"><span class="dot" style="background:var(--rose)"></span>Blocked by cycle</div>
+          </div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>queue (deque of courses with inDegree == 0)</span><span>FIFO</span></div>
+          <div id="queueRow" class="queue-row"></div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>inDegree array</span><span>remaining prerequisites per course</span></div>
+          <div id="indegRow" class="indeg-row"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div id="explainBox" class="explain-box"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live Variable Inspector</div>
+        <div id="varsGrid" class="vars-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Solution (207_course_schedule.py)</div>
+        <div id="codePanel" class="code-wrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PY_CODE = [
+    "class Solution:",
+    "    def canFinish(self, numCourses: int, prerequisites: list[list[int]]) -> bool:",
+    "        graph = defaultdict(list)",
+    "        inDegree = [0] * numCourses",
+    "",
+    "        for u, v in prerequisites:",
+    "            graph[v].append(u)",
+    "            inDegree[u] += 1",
+    "",
+    "        visited = 0",
+    "        queue = deque([u for u in range(numCourses) if inDegree[u] == 0])",
+    "",
+    "        while queue:",
+    "            course = queue.popleft()",
+    "            visited += 1",
+    "",
+    "            for v in graph[course]:",
+    "                inDegree[v] -= 1",
+    "                if inDegree[v] == 0:",
+    "                    queue.append(v)",
+    "",
+    "        return visited == numCourses"
+  ];
+
+  const PRESETS = [
+    { name: "Example 1 (Possible): numCourses=2, [[1,0]]", numCourses: 2, prerequisites: [[1, 0]] },
+    { name: "Multi-Course DAG: numCourses=4, [[1,0],[2,0],[3,1],[3,2]]", numCourses: 4, prerequisites: [[1, 0], [2, 0], [3, 1], [3, 2]] },
+    { name: "Example 2 (Cycle): numCourses=2, [[1,0],[0,1]]", numCourses: 2, prerequisites: [[1, 0], [0, 1]] },
+    { name: "Edge Case (No Prereqs): numCourses=3, []", numCourses: 3, prerequisites: [] }
+  ];
+
+  function buildSteps(numCourses, prerequisites) {
+    const steps = [];
+    const graph = {};
+    for (let c = 0; c < numCourses; c++) graph[c] = [];
+    const inDegree = new Array(numCourses).fill(0);
+    let visited = 0;
+    const completed = new Set();
+    let queue = [];
+
+    const snap = (opts) => {
+      steps.push({
+        numCourses,
+        prerequisites: prerequisites.map(p => [...p]),
+        graph: Object.fromEntries(Object.entries(graph).map(([k, arr]) => [k, [...arr]])),
+        inDegree: [...inDegree],
+        visited,
+        completed: new Set(completed),
+        queue: [...queue],
+        course: opts.course ?? null,
+        neighborV: opts.neighborV ?? null,
+        activeEdge: opts.activeEdge ?? null,
+        result: opts.result !== undefined ? opts.result : null,
+        activeLine: opts.activeLine,
+        tone: opts.tone || "normal",
+        explanation: opts.explanation
+      });
+    };
+
+    for (const [u, v] of prerequisites) {
+      graph[v].push(u);
+      inDegree[u] += 1;
+    }
+
+    snap({
+      activeLine: 8,
+      explanation: `Build adjacency list graph (v -> u) and compute inDegree = [${inDegree.join(", ")}] from ${prerequisites.length} prerequisite pair(s).`
+    });
+
+    queue = [];
+    for (let u = 0; u < numCourses; u++) {
+      if (inDegree[u] === 0) queue.push(u);
+    }
+
+    snap({
+      activeLine: 11,
+      explanation: `Initialize visited = 0 and seed queue with all courses having inDegree == 0: deque([${queue.join(", ")}]).`
+    });
+
+    while (queue.length > 0) {
+      const course = queue.shift();
+      visited += 1;
+      completed.add(course);
+
+      snap({
+        course,
+        activeLine: 15,
+        explanation: `Pop course ${course} from left of queue and increment visited to ${visited}.`
+      });
+
+      for (const v of graph[course]) {
+        inDegree[v] -= 1;
+        if (inDegree[v] === 0) {
+          queue.push(v);
+          snap({
+            course, neighborV: v, activeEdge: [course, v],
+            activeLine: 20,
+            tone: "done",
+            explanation: `Relax edge ${course} -> ${v}: decrement inDegree[${v}] to 0, so append ${v} to queue.`
+          });
+        } else {
+          snap({
+            course, neighborV: v, activeEdge: [course, v],
+            activeLine: 18,
+            explanation: `Relax edge ${course} -> ${v}: decrement inDegree[${v}] to ${inDegree[v]} (still > 0, wait for remaining prerequisites).`
+          });
+        }
+      }
+    }
+
+    const canFinish = visited === numCourses;
+    snap({
+      result: canFinish,
+      activeLine: 22,
+      tone: canFinish ? "done" : "fail",
+      explanation: canFinish
+        ? `Queue empty and visited (${visited}) == numCourses (${numCourses}). Return True!`
+        : `Queue empty with visited (${visited}) < numCourses (${numCourses}) due to a prerequisite cycle. Return False!`
+    });
+
+    return steps;
+  }
+
+  let steps = [];
+  let idx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const btnReset = document.getElementById("btnReset");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnNext = document.getElementById("btnNext");
+  const speedRange = document.getElementById("speedRange");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+
+  PRESETS.forEach((p, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = p.name;
+    presetSelect.appendChild(opt);
+  });
+
+  function renderCode(activeLine) {
+    const panel = document.getElementById("codePanel");
+    panel.innerHTML = "";
+    PY_CODE.forEach((line, n) => {
+      const ln = n + 1;
+      const row = document.createElement("div");
+      row.className = "code-line" + (ln === activeLine ? " active" : "");
+      const num = document.createElement("span");
+      num.className = "ln";
+      num.textContent = String(ln).padStart(2, " ");
+      const txt = document.createElement("span");
+      txt.className = "code-text";
+      txt.textContent = line || " ";
+      row.appendChild(num);
+      row.appendChild(txt);
+      panel.appendChild(row);
+    });
+  }
+
+  function renderGraph(s) {
+    const svg = document.getElementById("graphSvg");
+    const width = 540;
+    const height = 230;
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("width", "100%");
+    svg.style.maxWidth = "560px";
+    svg.innerHTML = "";
+    const ns = "http://www.w3.org/2000/svg";
+
+    const defs = document.createElementNS(ns, "defs");
+    const mkArrow = (id, col) => {
+      const m = document.createElementNS(ns, "marker");
+      m.setAttribute("id", id);
+      m.setAttribute("markerWidth", "8");
+      m.setAttribute("markerHeight", "8");
+      m.setAttribute("refX", "7");
+      m.setAttribute("refY", "3");
+      m.setAttribute("orient", "auto");
+      const p = document.createElementNS(ns, "path");
+      p.setAttribute("d", "M0,0 L0,6 L7,3 z");
+      p.setAttribute("fill", col);
+      m.appendChild(p);
+      return m;
+    };
+    defs.appendChild(mkArrow("edge-norm", "#64748b"));
+    defs.appendChild(mkArrow("edge-act", "#38bdf8"));
+    svg.appendChild(defs);
+
+    // Positions by node count
+    const pos = [];
+    if (s.numCourses === 2) {
+      pos.push({ x: 155, y: 115 }, { x: 385, y: 115 });
+    } else if (s.numCourses === 3) {
+      pos.push({ x: 130, y: 155 }, { x: 270, y: 65 }, { x: 410, y: 155 });
+    } else {
+      // 4 courses diamond layout
+      pos.push({ x: 105, y: 115 }, { x: 270, y: 52 }, { x: 270, y: 178 }, { x: 435, y: 115 });
+    }
+
+    const r = 26;
+    const hasReverse = (a, b) => (s.graph[b] || []).includes(a);
+
+    // Draw edges v -> u
+    for (let v = 0; v < s.numCourses; v++) {
+      for (const u of (s.graph[v] || [])) {
+        const p1 = pos[v];
+        const p2 = pos[u];
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len;
+        const uy = dy / len;
+        const isAct = s.activeEdge && s.activeEdge[0] === v && s.activeEdge[1] === u;
+
+        if (hasReverse(v, u)) {
+          // Curved offset edge for mutual cycle
+          const nx = -uy;
+          const ny = ux;
+          const sx = p1.x + ux * r;
+          const sy = p1.y + uy * r;
+          const ex = p2.x - ux * (r + 3);
+          const ey = p2.y - uy * (r + 3);
+          const cx = (sx + ex) / 2 + nx * 42;
+          const cy = (sy + ey) / 2 + ny * 42;
+          const path = document.createElementNS(ns, "path");
+          path.setAttribute("d", `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", isAct ? "#38bdf8" : "#64748b");
+          path.setAttribute("stroke-width", isAct ? "2.6" : "2");
+          path.setAttribute("marker-end", isAct ? "url(#edge-act)" : "url(#edge-norm)");
+          svg.appendChild(path);
+        } else {
+          const line = document.createElementNS(ns, "line");
+          line.setAttribute("x1", p1.x + ux * r);
+          line.setAttribute("y1", p1.y + uy * r);
+          line.setAttribute("x2", p2.x - ux * (r + 3));
+          line.setAttribute("y2", p2.y - uy * (r + 3));
+          line.setAttribute("stroke", isAct ? "#38bdf8" : "#64748b");
+          line.setAttribute("stroke-width", isAct ? "2.6" : "2");
+          line.setAttribute("marker-end", isAct ? "url(#edge-act)" : "url(#edge-norm)");
+          svg.appendChild(line);
+        }
+      }
+    }
+
+    // Draw nodes
+    for (let c = 0; c < s.numCourses; c++) {
+      const p = pos[c];
+      const isAct = s.course === c;
+      const isQ = s.queue.includes(c);
+      const isComp = s.completed.has(c);
+      const isBlocked = s.result === false && !isComp;
+
+      let fill = "#1e293b";
+      let stroke = "#475569";
+      if (isBlocked) { fill = "#450a0a"; stroke = "#f87171"; }
+      else if (isAct) { fill = "#0c4a6e"; stroke = "#38bdf8"; }
+      else if (isComp) { fill = "#064e3b"; stroke = "#34d399"; }
+      else if (isQ) { fill = "#451a03"; stroke = "#fbbf24"; }
+
+      const circle = document.createElementNS(ns, "circle");
+      circle.setAttribute("cx", p.x);
+      circle.setAttribute("cy", p.y);
+      circle.setAttribute("r", r);
+      circle.setAttribute("fill", fill);
+      circle.setAttribute("stroke", stroke);
+      circle.setAttribute("stroke-width", isAct ? "3" : "2.2");
+      svg.appendChild(circle);
+
+      const txt = document.createElementNS(ns, "text");
+      txt.setAttribute("x", p.x);
+      txt.setAttribute("y", p.y + 5);
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("fill", "#f1f5f9");
+      txt.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace");
+      txt.setAttribute("font-size", "15");
+      txt.setAttribute("font-weight", "700");
+      txt.textContent = String(c);
+      svg.appendChild(txt);
+
+      const sub = document.createElementNS(ns, "text");
+      sub.setAttribute("x", p.x);
+      sub.setAttribute("y", p.y + 42);
+      sub.setAttribute("text-anchor", "middle");
+      sub.setAttribute("fill", s.inDegree[c] === 0 ? "#34d399" : "#94a3b8");
+      sub.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace");
+      sub.setAttribute("font-size", "11");
+      sub.textContent = `in=${s.inDegree[c]}`;
+      svg.appendChild(sub);
+    }
+  }
+
+  function render() {
+    const s = steps[idx];
+    stepCounter.textContent = `Step ${idx + 1} / ${steps.length}`;
+    btnPrev.disabled = idx === 0;
+    btnReset.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+
+    document.getElementById("visPill").textContent = `visited = ${s.visited} / ${s.numCourses}`;
+    document.getElementById("resPill").textContent =
+      s.result === null ? "canFinish: —" : `canFinish: ${s.result ? "True" : "False"}`;
+
+    renderGraph(s);
+
+    const qRow = document.getElementById("queueRow");
+    qRow.innerHTML = "";
+    if (s.queue.length === 0) {
+      const e = document.createElement("span");
+      e.className = "empty-hint";
+      e.textContent = "deque([]) (empty)";
+      qRow.appendChild(e);
+    } else {
+      s.queue.forEach(c => {
+        const chip = document.createElement("span");
+        chip.className = "q-item";
+        chip.textContent = `course ${c}`;
+        qRow.appendChild(chip);
+      });
+    }
+
+    const indegRow = document.getElementById("indegRow");
+    indegRow.innerHTML = "";
+    s.inDegree.forEach((deg, c) => {
+      const cell = document.createElement("span");
+      cell.className = "indeg-cell" + (s.neighborV === c ? " active" : deg === 0 ? " zero" : "");
+      cell.textContent = `inDegree[${c}] = ${deg}`;
+      indegRow.appendChild(cell);
+    });
+
+    const exp = document.getElementById("explainBox");
+    exp.className = "explain-box" + (s.tone !== "normal" ? ` ${s.tone}` : "");
+    exp.textContent = s.explanation;
+
+    const graphStr = Object.entries(s.graph).map(([k, arr]) => `${k}:[${arr.join(",")}]`).join(", ");
+    const vars = [
+      { name: "numCourses", val: String(s.numCourses) },
+      { name: "visited", val: String(s.visited) },
+      { name: "course", val: s.course === null ? "None" : String(s.course) },
+      { name: "v (neighbor)", val: s.neighborV === null ? "None" : String(s.neighborV) },
+      { name: "queue", val: `deque([${s.queue.join(", ")}])`, wide: true },
+      { name: "inDegree", val: `[${s.inDegree.join(", ")}]`, wide: true },
+      { name: "graph", val: `{${graphStr}}`, wide: true }
+    ];
+    const varsGrid = document.getElementById("varsGrid");
+    varsGrid.innerHTML = "";
+    vars.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "var-card" + (v.wide ? " wide" : "");
+      const n = document.createElement("div");
+      n.className = "var-name";
+      n.textContent = v.name;
+      const val = document.createElement("div");
+      val.className = "var-val";
+      val.textContent = v.val;
+      card.appendChild(n);
+      card.appendChild(val);
+      varsGrid.appendChild(card);
+    });
+
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; btnPlay.textContent = "Play"; } }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (idx >= steps.length - 1) idx = 0;
+    btnPlay.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx < steps.length - 1) { idx++; render(); } else { stopPlay(); }
+    }, Number(speedRange.value));
+  }
+  function loadPreset(pIdx) {
+    stopPlay();
+    const p = PRESETS[pIdx];
+    steps = buildSteps(p.numCourses, p.prerequisites);
+    idx = 0;
+    render();
+  }
+
+  presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+  btnReset.addEventListener("click", () => { stopPlay(); idx = 0; render(); });
+  btnPrev.addEventListener("click", () => { stopPlay(); if (idx > 0) { idx--; render(); } });
+  btnNext.addEventListener("click", () => { stopPlay(); if (idx < steps.length - 1) { idx++; render(); } });
+  btnPlay.addEventListener("click", togglePlay);
+  speedRange.addEventListener("input", () => {
+    speedLabel.textContent = `${speedRange.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  loadPreset(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>22. Generate Parentheses — LeetCode Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #0b1220;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --amber: #f59e0b;
+    --green: #22c55e;
+    --red: #ef4444;
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    padding: 20px;
+    min-height: 100vh;
+  }
+  .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.35rem; font-weight: 700; color: #f8fafc; }
+  .badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .badge-medium { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .complexity { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+  .complexity span strong { color: var(--accent); }
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    background: var(--card-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #e0f2fe; font-weight: 600; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); min-width: 95px; text-align: right; }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 960px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  .section-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  .stage-wrap {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    overflow: auto;
+    min-height: 360px;
+  }
+  svg { display: block; margin: 0 auto; }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .path-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .path-chars { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-family: var(--mono); }
+  .char-box {
+    width: 28px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    border: 1px solid var(--border);
+    background: #172554;
+    color: #93c5fd;
+  }
+  .char-box.close { background: #3b0764; color: #d8b4fe; }
+  .char-empty { color: var(--muted); font-size: 0.85rem; font-style: italic; }
+
+  .ans-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .ans-pill {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(34, 197, 94, 0.14);
+    border: 1px solid rgba(34, 197, 94, 0.4);
+    color: #86efac;
+  }
+  .ans-pill.newest {
+    background: rgba(34, 197, 94, 0.28);
+    border-color: var(--green);
+    color: #f0fdf4;
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+  }
+
+  .inspector-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .var-box {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: var(--mono);
+  }
+  .var-name { font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-size: 0.92rem; color: #f8fafc; font-weight: 600; margin-top: 2px; word-break: break-all; }
+
+  .stack-box {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 12px;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+  .stack-frame {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    padding: 4px 8px;
+    border-radius: 4px;
+    margin-top: 4px;
+    border-left: 3px solid var(--border);
+    background: rgba(30, 41, 59, 0.7);
+    color: var(--muted);
+  }
+  .stack-frame.top {
+    border-left-color: var(--amber);
+    color: #fef3c7;
+    background: rgba(245, 158, 11, 0.12);
+  }
+
+  .explanation {
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.9rem;
+    color: #e0f2fe;
+    margin-bottom: 12px;
+    min-height: 62px;
+  }
+
+  .code-panel {
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 0;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    overflow-x: auto;
+  }
+  .code-line {
+    display: flex;
+    padding: 2px 12px;
+    white-space: pre;
+    color: #cbd5e1;
+  }
+  .code-line.active {
+    background: rgba(245, 158, 11, 0.18);
+    border-left: 3px solid var(--amber);
+    padding-left: 9px;
+    color: #fef3c7;
+  }
+  .ln { color: #64748b; width: 26px; flex-shrink: 0; user-select: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>22. Generate Parentheses</h1>
+      <span class="badge badge-medium">Medium</span>
+    </div>
+    <div class="complexity">
+      <span>Time: <strong>O(4^n / sqrt(n))</strong></span>
+      <span>Space: <strong>O(n) aux</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect">
+        <option value="0">Example 1: n = 3 (5 combinations)</option>
+        <option value="1">n = 2 (2 combinations)</option>
+        <option value="2">Example 2 (Edge): n = 1 (1 combination)</option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="resetBtn">Reset</button>
+      <button id="prevBtn">Prev</button>
+      <button id="playBtn" class="primary">Play</button>
+      <button id="nextBtn">Next</button>
+    </div>
+    <div class="group">
+      <label for="speedSlider">Speed</label>
+      <input id="speedSlider" type="range" min="150" max="1500" step="50" value="650">
+      <span id="speedLabel" class="step-counter" style="min-width:56px;text-align:left;color:var(--muted);">650ms</span>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="section-title">Backtracking Search Tree (dfs)</div>
+      <div class="path-banner">
+        <div>
+          <span style="font-size:0.78rem;color:var(--muted);margin-right:8px;">Current <code>path</code>:</span>
+          <span id="pathChars" class="path-chars" style="display:inline-flex;"></span>
+        </div>
+        <div style="font-family:var(--mono);font-size:0.82rem;color:var(--muted);">
+          openCount &lt; n | closeCount &lt; openCount
+        </div>
+      </div>
+      <div class="stage-wrap" id="treeWrap">
+        <svg id="treeSvg"></svg>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span>Active node</div>
+        <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span>On call stack</div>
+        <div class="legend-item"><span class="dot" style="background:#22c55e;"></span>Valid complete leaf</div>
+        <div class="legend-item"><span class="dot" style="background:#64748b;"></span>Backtracked / finished</div>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="section-title" style="margin-bottom:4px;">Collected Result (<code>ans</code>)</div>
+        <div id="ansList" class="ans-list"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Live State Inspector</div>
+      <div class="inspector-grid">
+        <div class="var-box"><div class="var-name">n</div><div class="var-val" id="vN">3</div></div>
+        <div class="var-box"><div class="var-name">path</div><div class="var-val" id="vPath">""</div></div>
+        <div class="var-box"><div class="var-name">openCount</div><div class="var-val" id="vOpen">0</div></div>
+        <div class="var-box"><div class="var-name">closeCount</div><div class="var-val" id="vClose">0</div></div>
+      </div>
+
+      <div class="section-title" style="margin-bottom:4px;">Recursion Call Stack</div>
+      <div class="stack-box" id="stackBox"></div>
+
+      <div class="section-title" style="margin-bottom:4px;">Step Explanation</div>
+      <div class="explanation" id="explanationBox"></div>
+
+      <div class="section-title" style="margin-bottom:4px;">Python Solution</div>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const CODE_LINES = [
+    "class Solution:",
+    "    def dfs(self, openCount: int, closeCount: int, n: int, path: str, ans: list[str]) -> None:",
+    "        if openCount == n and closeCount == n:",
+    "            ans.append(path)",
+    "            return",
+    "        if openCount < n:",
+    "            self.dfs(openCount + 1, closeCount, n, path + '(', ans)",
+    "        if closeCount < openCount:",
+    "            self.dfs(openCount, closeCount + 1, n, path + ')', ans)",
+    "",
+    "    def generateParenthesis(self, n: int) -> list[str]:",
+    "        ans = []",
+    "        self.dfs(0, 0, n, '', ans)",
+    "        return ans"
+  ];
+
+  const PRESETS = [
+    { n: 3 },
+    { n: 2 },
+    { n: 1 }
+  ];
+
+  function buildSimulation(preset) {
+    const n = preset.n;
+    const nodes = [];
+    const edges = [];
+    const steps = [];
+    let nextId = 0;
+
+    // Build full DFS tree structure first so layout coordinates are static and deterministic
+    function buildTree(openCount, closeCount, path, depth, parentId, edgeLabel) {
+      const id = nextId++;
+      const node = { id, openCount, closeCount, path, depth, parentId, edgeLabel, children: [], x: 0, y: 0 };
+      nodes.push(node);
+      if (parentId !== null) {
+        edges.push({ from: parentId, to: id, label: edgeLabel });
+      }
+      if (openCount === n && closeCount === n) {
+        node.isLeaf = true;
+        return node;
+      }
+      if (openCount < n) {
+        node.children.push(buildTree(openCount + 1, closeCount, path + "(", depth + 1, id, "("));
+      }
+      if (closeCount < openCount) {
+        node.children.push(buildTree(openCount, closeCount + 1, path + ")", depth + 1, id, ")"));
+      }
+      return node;
+    }
+
+    const root = buildTree(0, 0, "", 0, null, "");
+
+    // Assign x/y layout to leaves and internal nodes
+    let leafCursor = 0;
+    const xGap = n === 3 ? 48 : 88;
+    const yGap = 62;
+    function layout(node) {
+      node.y = 32 + node.depth * yGap;
+      if (node.children.length === 0) {
+        node.x = 40 + leafCursor * xGap;
+        leafCursor++;
+      } else {
+        for (const ch of node.children) layout(ch);
+        const first = node.children[0];
+        const last = node.children[node.children.length - 1];
+        node.x = (first.x + last.x) / 2;
+      }
+    }
+    layout(root);
+
+    const svgWidth = Math.max(420, 80 + Math.max(1, leafCursor - 1) * xGap);
+    const svgHeight = 70 + 2 * n * yGap;
+
+    const visitedIds = new Set();
+    const completedLeaves = new Set();
+    const ans = [];
+    const callStack = [];
+
+    function pushStep(activeNodeId, activeLine, explanation, newestAnsIndex = -1) {
+      const top = callStack[callStack.length - 1] || { openCount: 0, closeCount: 0, path: "" };
+      steps.push({
+        activeNodeId,
+        activeLine,
+        explanation,
+        openCount: top.openCount,
+        closeCount: top.closeCount,
+        path: top.path,
+        n,
+        ans: ans.slice(),
+        newestAnsIndex,
+        callStack: callStack.map(f => ({ ...f })),
+        stackIds: callStack.map(f => f.id),
+        visitedIds: Array.from(visitedIds),
+        completedLeaves: Array.from(completedLeaves)
+      });
+    }
+
+    pushStep(null, 12, `Initialize ans = [] and invoke self.dfs(0, 0, ${n}, '', ans).`);
+
+    function simulateDfs(node) {
+      visitedIds.add(node.id);
+      callStack.push({ id: node.id, openCount: node.openCount, closeCount: node.closeCount, path: node.path });
+      pushStep(
+        node.id,
+        2,
+        `Enter dfs(openCount=${node.openCount}, closeCount=${node.closeCount}, path="${node.path}").`
+      );
+
+      if (node.openCount === n && node.closeCount === n) {
+        ans.push(node.path);
+        completedLeaves.add(node.id);
+        pushStep(
+          node.id,
+          4,
+          `Base case reached (openCount == ${n} and closeCount == ${n}). Append "${node.path}" to ans and return.`,
+          ans.length - 1
+        );
+        callStack.pop();
+        return;
+      }
+
+      if (node.openCount < n) {
+        pushStep(
+          node.id,
+          7,
+          `openCount (${node.openCount}) < n (${n}): recurse by appending '(' -> "${node.path + "("}".`
+        );
+        const leftChild = node.children.find(c => c.edgeLabel === "(");
+        simulateDfs(leftChild);
+        pushStep(
+          node.id,
+          7,
+          `Returned to dfs(openCount=${node.openCount}, closeCount=${node.closeCount}, path="${node.path}") after '(' branch.`
+        );
+      }
+
+      if (node.closeCount < node.openCount) {
+        pushStep(
+          node.id,
+          9,
+          `closeCount (${node.closeCount}) < openCount (${node.openCount}): recurse by appending ')' -> "${node.path + ")"}".`
+        );
+        const rightChild = node.children.find(c => c.edgeLabel === ")");
+        simulateDfs(rightChild);
+        pushStep(
+          node.id,
+          9,
+          `Returned to dfs(openCount=${node.openCount}, closeCount=${node.closeCount}, path="${node.path}") after ')' branch.`
+        );
+      }
+
+      callStack.pop();
+    }
+
+    simulateDfs(root);
+    pushStep(null, 14, `All branches explored. Return ans with ${ans.length} valid combination(s).`);
+
+    return { nodes, edges, steps, svgWidth, svgHeight };
+  }
+
+  let currentPresetIdx = 0;
+  let sim = buildSimulation(PRESETS[0]);
+  let stepIdx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const resetBtn = document.getElementById("resetBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const playBtn = document.getElementById("playBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const speedSlider = document.getElementById("speedSlider");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+  const treeSvg = document.getElementById("treeSvg");
+  const pathChars = document.getElementById("pathChars");
+  const ansList = document.getElementById("ansList");
+  const vN = document.getElementById("vN");
+  const vPath = document.getElementById("vPath");
+  const vOpen = document.getElementById("vOpen");
+  const vClose = document.getElementById("vClose");
+  const stackBox = document.getElementById("stackBox");
+  const explanationBox = document.getElementById("explanationBox");
+  const codePanel = document.getElementById("codePanel");
+
+  function renderCode(activeLine) {
+    codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      const cls = ln === activeLine ? "code-line active" : "code-line";
+      const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `<div class="${cls}"><span class="ln">${ln}</span><span>${escaped || " "}</span></div>`;
+    }).join("");
+  }
+
+  function render() {
+    const s = sim.steps[stepIdx];
+    stepCounter.textContent = `Step ${stepIdx + 1} / ${sim.steps.length}`;
+    prevBtn.disabled = stepIdx === 0;
+    nextBtn.disabled = stepIdx === sim.steps.length - 1;
+
+    vN.textContent = s.n;
+    vPath.textContent = `"${s.path}"`;
+    vOpen.textContent = s.openCount;
+    vClose.textContent = s.closeCount;
+    explanationBox.textContent = s.explanation;
+    renderCode(s.activeLine);
+
+    if (!s.path) {
+      pathChars.innerHTML = `<span class="char-empty">"" (empty)</span>`;
+    } else {
+      pathChars.innerHTML = s.path.split("").map(ch =>
+        `<span class="char-box ${ch === ")" ? "close" : ""}">${ch}</span>`
+      ).join("");
+    }
+
+    if (s.ans.length === 0) {
+      ansList.innerHTML = `<span style="color:var(--muted);font-size:0.82rem;">[] (none yet)</span>`;
+    } else {
+      ansList.innerHTML = s.ans.map((str, i) =>
+        `<span class="ans-pill ${i === s.newestAnsIndex ? "newest" : ""}">"${str}"</span>`
+      ).join("");
+    }
+
+    if (s.callStack.length === 0) {
+      stackBox.innerHTML = `<div style="color:var(--muted);font-size:0.8rem;">Call stack empty</div>`;
+    } else {
+      stackBox.innerHTML = s.callStack.slice().reverse().map((f, idx) =>
+        `<div class="stack-frame ${idx === 0 ? "top" : ""}">dfs(openCount=${f.openCount}, closeCount=${f.closeCount}, path="${f.path}")</div>`
+      ).join("");
+    }
+
+    // Render SVG tree
+    const stackSet = new Set(s.stackIds);
+    const visitedSet = new Set(s.visitedIds);
+    const leafSet = new Set(s.completedLeaves);
+
+    treeSvg.setAttribute("width", sim.svgWidth);
+    treeSvg.setAttribute("height", sim.svgHeight);
+
+    const nodeMap = new Map(sim.nodes.map(nd => [nd.id, nd]));
+    const edgeSvg = sim.edges.map(e => {
+      const a = nodeMap.get(e.from);
+      const b = nodeMap.get(e.to);
+      const onPath = stackSet.has(a.id) && stackSet.has(b.id);
+      const visited = visitedSet.has(b.id);
+      const stroke = onPath ? "#38bdf8" : (visited ? "#64748b" : "#334155");
+      const sw = onPath ? 2.5 : 1.5;
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      return `
+        <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${stroke}" stroke-width="${sw}" />
+        <text x="${mx}" y="${my - 3}" text-anchor="middle" fill="${onPath ? "#e0f2fe" : "#94a3b8"}" font-family="monospace" font-size="11">${e.label}</text>
+      `;
+    }).join("");
+
+    const nodeSvg = sim.nodes.map(nd => {
+      const isActive = nd.id === s.activeNodeId;
+      const isLeafDone = leafSet.has(nd.id);
+      const onStack = stackSet.has(nd.id);
+      const isVisited = visitedSet.has(nd.id);
+
+      let fill = "#0f172a";
+      let stroke = "#334155";
+      let textCol = "#64748b";
+      if (isVisited) { fill = "#1e293b"; stroke = "#64748b"; textCol = "#cbd5e1"; }
+      if (onStack) { fill = "#0c4a6e"; stroke = "#38bdf8"; textCol = "#e0f2fe"; }
+      if (isLeafDone) { fill = "#14532d"; stroke = "#22c55e"; textCol = "#dcfce7"; }
+      if (isActive) { fill = "#78350f"; stroke = "#f59e0b"; textCol = "#fef3c7"; }
+
+      const label = nd.path || "ε";
+      const r = nd.path.length > 4 ? 17 : 15;
+      return `
+        <g>
+          <circle cx="${nd.x}" cy="${nd.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 3 : 1.8}" />
+          <text x="${nd.x}" y="${nd.y + 4}" text-anchor="middle" fill="${textCol}" font-family="monospace" font-size="${nd.path.length > 4 ? 8.5 : 10}" font-weight="600">${label}</text>
+        </g>
+      `;
+    }).join("");
+
+    treeSvg.innerHTML = edgeSvg + nodeSvg;
+  }
+
+  function stopPlay() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+      playBtn.textContent = "Play";
+    }
+  }
+
+  function togglePlay() {
+    if (timer) {
+      stopPlay();
+      return;
+    }
+    if (stepIdx >= sim.steps.length - 1) stepIdx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (stepIdx < sim.steps.length - 1) {
+        stepIdx++;
+        render();
+      } else {
+        stopPlay();
+      }
+    }, Number(speedSlider.value));
+  }
+
+  presetSelect.addEventListener("change", () => {
+    stopPlay();
+    currentPresetIdx = Number(presetSelect.value);
+    sim = buildSimulation(PRESETS[currentPresetIdx]);
+    stepIdx = 0;
+    render();
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+  prevBtn.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+  nextBtn.addEventListener("click", () => { stopPlay(); if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); } });
+  playBtn.addEventListener("click", togglePlay);
+  speedSlider.addEventListener("input", () => {
+    speedLabel.textContent = `${speedSlider.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  window.__SIM_CHECK__ = () => PRESETS.map(p => buildSimulation(p).steps.length);
+  render();
+})();
+</script>
+</body>
+</html>

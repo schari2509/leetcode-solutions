@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>25. Reverse Nodes in k-Group — Algorithm Visualizer</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-2: #162032;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --active: #38bdf8;
+    --matched: #34d399;
+    --popped: #fb7185;
+    --warn: #fbbf24;
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1260px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  header.header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.35rem; font-weight: 700; }
+  .badge { font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-hard { background: rgba(251, 113, 133, 0.15); color: var(--popped); border: 1px solid rgba(251, 113, 133, 0.45); }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 8px; }
+  .pill strong { color: var(--text); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .preset-group, .btn-group, .speed-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .label-sm { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  button {
+    font-family: var(--sans); font-size: 0.84rem; font-weight: 600; color: var(--text);
+    background: var(--bg); border: 1px solid var(--border); padding: 7px 13px; border-radius: 8px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--active); color: var(--active); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.16); border-color: var(--active); color: var(--active); }
+  button.preset-btn.active { background: rgba(167, 139, 250, 0.18); border-color: var(--purple); color: var(--purple); }
+  input[type="range"] { accent-color: var(--active); cursor: pointer; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); min-width: 92px; text-align: right; }
+
+  .main-grid { display: grid; grid-template-columns: 1.42fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1000px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; margin: 0 0 10px 0; }
+
+  .svg-stage {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    width: 100%; overflow-x: auto; padding: 8px;
+  }
+  .chain-readout {
+    margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 0.84rem; color: var(--matched);
+  }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .var-item {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 0.82rem; gap: 8px;
+  }
+  .var-name { color: var(--purple); }
+  .var-val { color: var(--text); font-weight: 700; text-align: right; }
+
+  .explain-box {
+    background: var(--card-2); border-left: 3px solid var(--active);
+    padding: 12px 14px; border-radius: 8px; font-size: 0.92rem; min-height: 62px;
+  }
+  .code-panel {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    overflow-x: auto; padding: 10px 0; font-family: var(--mono); font-size: 0.75rem; max-height: 390px; overflow-y: auto;
+  }
+  .code-line { display: flex; padding: 1.5px 12px; white-space: pre; border-left: 3px solid transparent; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--active); }
+  .ln { width: 28px; color: #64748b; user-select: none; flex-shrink: 0; }
+  .lc { color: #e2e8f0; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="card header">
+    <div class="title-wrap">
+      <h1>25. Reverse Nodes in k-Group</h1>
+      <span class="badge badge-hard">Hard</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(n)</strong> (each node touched &le; 2x)</span>
+      <span class="pill">Space: <strong>O(1)</strong> auxiliary (in-place pointers)</span>
+    </div>
+  </header>
+
+  <section class="card controls-bar">
+    <div class="preset-group" id="presets"></div>
+    <div class="btn-group">
+      <button id="btn-reset">Reset</button>
+      <button id="btn-prev">Prev</button>
+      <button id="btn-play" class="primary">Play</button>
+      <button id="btn-next">Next</button>
+    </div>
+    <div class="speed-group">
+      <span class="label-sm">Speed</span>
+      <input type="range" id="speed-slider" min="150" max="1500" step="50" value="800" />
+      <span class="step-counter" id="step-counter">Step 1 / 1</span>
+    </div>
+  </section>
+
+  <div class="main-grid">
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <section class="card">
+        <h2 class="section-title">In-Place Linked List &amp; Pointer Rewiring</h2>
+        <div class="svg-stage" id="svg-stage"></div>
+        <div class="chain-readout" id="chain-readout"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--active)"></i>curr</span>
+          <span><i class="dot" style="background:var(--warn)"></i>groupPrev / prev</span>
+          <span><i class="dot" style="background:var(--purple)"></i>kth</span>
+          <span><i class="dot" style="background:var(--matched)"></i>groupNext / reversed</span>
+          <span><i class="dot" style="background:var(--popped)"></i>tmp</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Step Explanation</h2>
+        <div class="explain-box" id="explain-box"></div>
+      </section>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <section class="card">
+        <h2 class="section-title">Live State Inspector</h2>
+        <div class="vars-grid" id="vars-grid"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Python Implementation (25_reverse_nodes_in_k_group.py)</h2>
+        <div class="code-panel" id="code-panel"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const CODE_LINES = [
+    "class Solution:",
+    "    def reverseKGroup(self, head: ListNode | None, k: int) -> ListNode | None:",
+    "        dummy = ListNode(0, head)",
+    "        groupPrev = dummy",
+    "        def getKth(curr: ListNode | None, count: int) -> ListNode | None:",
+    "            while curr and count > 0:",
+    "                curr = curr.next",
+    "                count -= 1",
+    "            return curr",
+    "        while True:",
+    "            kth = getKth(groupPrev, k)",
+    "            if not kth:",
+    "                break",
+    "            groupNext = kth.next",
+    "            prev = groupNext",
+    "            curr = groupPrev.next",
+    "            while curr != groupNext:",
+    "                tmp = curr.next",
+    "                curr.next = prev",
+    "                prev = curr",
+    "                curr = tmp",
+    "            tmp = groupPrev.next",
+    "            groupPrev.next = kth",
+    "            groupPrev = tmp",
+    "        return dummy.next"
+  ];
+
+  const PRESETS = [
+    { label: 'Example 1: [1,2,3,4,5], k=2', vals: [1, 2, 3, 4, 5], k: 2 },
+    { label: 'Example 2: [1,2,3,4,5], k=3', vals: [1, 2, 3, 4, 5], k: 3 },
+    { label: 'Edge: [1,2,3,4], k=4 (groupNext=None)', vals: [1, 2, 3, 4], k: 4 }
+  ];
+
+  function buildSteps(vals, k) {
+    // Nodes: id 0 is dummy(0), ids 1..n are vals[0..n-1]
+    const nodes = [{ id: 0, label: 'dummy', val: 0, next: vals.length ? 1 : null }];
+    for (let i = 0; i < vals.length; i++) {
+      nodes.push({ id: i + 1, label: String(vals[i]), val: vals[i], next: i + 1 < vals.length ? i + 2 : null });
+    }
+
+    const cloneNodes = () => nodes.map(n => ({ ...n }));
+    const nameOf = (id) => id === null ? 'None' : id === 0 ? 'dummy(0)' : `node(${nodes[id].val})`;
+
+    let groupPrev = 0;
+    let kth = null;
+    let groupNext = null;
+    let prev = null;
+    let curr = null;
+    let tmp = null;
+    const reversedIds = new Set();
+
+    const steps = [];
+    const snap = (extra) => ({
+      nodes: cloneNodes(),
+      k,
+      groupPrev, kth, groupNext, prev, curr, tmp,
+      reversedIds: new Set(reversedIds),
+      ...extra
+    });
+
+    steps.push(snap({
+      activeLines: [3, 4],
+      explain: `Create dummy node (val=0) pointing to head, and set groupPrev = dummy.`
+    }));
+
+    function getKth(start, count) {
+      let c = start;
+      let cnt = count;
+      while (c !== null && cnt > 0) {
+        c = nodes[c].next;
+        cnt--;
+      }
+      return c;
+    }
+
+    while (true) {
+      kth = getKth(groupPrev, k);
+      if (kth === null) {
+        steps.push(snap({
+          activeLines: [11, 12, 13],
+          explain: `getKth(${nameOf(groupPrev)}, ${k}) returned None (fewer than k=${k} nodes remain). Break loop.`
+        }));
+        break;
+      }
+
+      groupNext = nodes[kth].next;
+      steps.push(snap({
+        activeLines: [11, 14],
+        explain: `Found kth = ${nameOf(kth)} and groupNext = ${nameOf(groupNext)}. We will reverse the ${k} nodes after ${nameOf(groupPrev)}.`
+      }));
+
+      prev = groupNext;
+      curr = nodes[groupPrev].next;
+      steps.push(snap({
+        activeLines: [15, 16],
+        explain: `Initialize prev = groupNext (${nameOf(prev)}) and curr = groupPrev.next (${nameOf(curr)}).`
+      }));
+
+      const groupMembers = [];
+      let walker = curr;
+      for (let t = 0; t < k && walker !== null; t++) {
+        groupMembers.push(walker);
+        walker = nodes[walker].next;
+      }
+
+      while (curr !== groupNext) {
+        tmp = nodes[curr].next;
+        nodes[curr].next = prev;
+        steps.push(snap({
+          activeLines: [17, 18, 19],
+          explain: `Save tmp = curr.next (${nameOf(tmp)}), then rewire ${nameOf(curr)}.next = prev (${nameOf(prev)}).`
+        }));
+        prev = curr;
+        curr = tmp;
+        steps.push(snap({
+          activeLines: [20, 21],
+          explain: `Advance prev = ${nameOf(prev)} and curr = tmp (${nameOf(curr)}).`
+        }));
+      }
+
+      groupMembers.forEach(id => reversedIds.add(id));
+      tmp = nodes[groupPrev].next;
+      nodes[groupPrev].next = kth;
+      steps.push(snap({
+        activeLines: [22, 23],
+        explain: `Save tmp = groupPrev.next (${nameOf(tmp)}, new tail of group) and connect groupPrev.next = kth (${nameOf(kth)}).`
+      }));
+
+      groupPrev = tmp;
+      kth = null; groupNext = null; prev = null; curr = null; tmp = null;
+      steps.push(snap({
+        activeLines: [24],
+        explain: `Advance groupPrev = ${nameOf(groupPrev)} to prepare for the next k-group.`
+      }));
+    }
+
+    steps.push(snap({
+      done: true,
+      activeLines: [25],
+      explain: `Return dummy.next (${nameOf(nodes[0].next)}).`
+    }));
+
+    return steps;
+  }
+
+  let presetIdx = 0;
+  let steps = buildSteps(PRESETS[0].vals, PRESETS[0].k);
+  let stepIdx = 0;
+  let timer = null;
+
+  const $presets = document.getElementById('presets');
+  const $svgStage = document.getElementById('svg-stage');
+  const $chain = document.getElementById('chain-readout');
+  const $vars = document.getElementById('vars-grid');
+  const $explain = document.getElementById('explain-box');
+  const $code = document.getElementById('code-panel');
+  const $counter = document.getElementById('step-counter');
+  const $btnReset = document.getElementById('btn-reset');
+  const $btnPrev = document.getElementById('btn-prev');
+  const $btnPlay = document.getElementById('btn-play');
+  const $btnNext = document.getElementById('btn-next');
+  const $speed = document.getElementById('speed-slider');
+
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  function renderPresets() {
+    $presets.innerHTML = '<span class="label-sm">Preset</span>';
+    PRESETS.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.className = 'preset-btn' + (i === presetIdx ? ' active' : '');
+      b.textContent = p.label;
+      b.onclick = () => {
+        stopPlay();
+        presetIdx = i;
+        steps = buildSteps(PRESETS[i].vals, PRESETS[i].k);
+        stepIdx = 0;
+        renderPresets();
+        render();
+      };
+      $presets.appendChild(b);
+    });
+  }
+
+  function renderSVG(st) {
+    const n = st.nodes.length;
+    const boxW = 74;
+    const boxH = 44;
+    const gap = 46;
+    const padX = 28;
+    const nodeY = 86;
+    const totalW = padX * 2 + n * boxW + (n - 1) * gap + 70; // room for None
+    const totalH = 215;
+
+    const xOf = (id) => padX + id * (boxW + gap);
+    const noneX = padX + n * (boxW + gap);
+
+    let arrows = '';
+    st.nodes.forEach((node) => {
+      const x1 = xOf(node.id) + boxW;
+      const yMid = nodeY + boxH / 2;
+
+      if (node.next === null) {
+        // curve or straight to None
+        if (node.id === n - 1) {
+          arrows += `<line x1="${x1}" y1="${yMid}" x2="${noneX}" y2="${yMid}" stroke="#64748b" stroke-width="2" marker-end="url(#arr-muted)" />`;
+        } else {
+          const cx1 = xOf(node.id) + boxW / 2;
+          const cx2 = noneX + 20;
+          const arcY = nodeY + boxH + 46;
+          arrows += `<path d="M ${cx1} ${nodeY + boxH} Q ${(cx1 + cx2) / 2} ${arcY} ${cx2} ${nodeY + 34}" fill="none" stroke="#34d399" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-green)" />`;
+        }
+      } else if (node.next === node.id + 1) {
+        const x2 = xOf(node.next) - 4;
+        arrows += `<line x1="${x1}" y1="${yMid}" x2="${x2}" y2="${yMid}" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr-slate)" />`;
+      } else if (node.next < node.id) {
+        // Reversed backward pointer: bottom arc
+        const sx = xOf(node.id) + boxW / 2;
+        const tx = xOf(node.next) + boxW / 2;
+        const depth = nodeY + boxH + 30 + (node.id - node.next) * 8;
+        arrows += `<path d="M ${sx} ${nodeY + boxH} Q ${(sx + tx) / 2} ${depth} ${tx} ${nodeY + boxH + 4}" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arr-sky)" />`;
+      } else {
+        // Forward jump (groupPrev.next = kth or tail.next = groupNext): top arc
+        const sx = xOf(node.id) + boxW / 2;
+        const tx = xOf(node.next) + boxW / 2;
+        const lift = nodeY - 28 - (node.next - node.id) * 10;
+        arrows += `<path d="M ${sx} ${nodeY} Q ${(sx + tx) / 2} ${Math.max(12, lift)} ${tx} ${nodeY - 4}" fill="none" stroke="#a78bfa" stroke-width="2.2" marker-end="url(#arr-purple)" />`;
+      }
+    });
+
+    const ptrsFor = (id) => {
+      const tags = [];
+      if (st.groupPrev === id) tags.push(['groupPrev', '#fbbf24']);
+      if (st.kth === id) tags.push(['kth', '#a78bfa']);
+      if (st.groupNext === id) tags.push(['groupNext', '#34d399']);
+      if (st.prev === id && st.prev !== st.groupNext) tags.push(['prev', '#fbbf24']);
+      if (st.curr === id) tags.push(['curr', '#38bdf8']);
+      if (st.tmp === id) tags.push(['tmp', '#fb7185']);
+      return tags;
+    };
+
+    let boxes = '';
+    st.nodes.forEach((node) => {
+      const x = xOf(node.id);
+      let stroke = '#334155';
+      let fill = '#1e293b';
+      if (node.id === 0) { stroke = '#475569'; fill = '#162032'; }
+      else if (st.curr === node.id) { stroke = '#38bdf8'; fill = 'rgba(56,189,248,0.16)'; }
+      else if (st.kth === node.id) { stroke = '#a78bfa'; fill = 'rgba(167,139,250,0.16)'; }
+      else if (st.reversedIds.has(node.id)) { stroke = '#34d399'; fill = 'rgba(52,211,153,0.12)'; }
+
+      const tags = ptrsFor(node.id);
+      const tagSvg = tags.map(([name, color], idx) => {
+        const ty = nodeY - 14 - idx * 17;
+        return `<rect x="${x + 4}" y="${ty - 11}" width="${boxW - 8}" height="14" rx="4" fill="${color}" />` +
+               `<text x="${x + boxW / 2}" y="${ty - 1}" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="700" fill="#0f172a">${name}</text>`;
+      }).join('');
+
+      boxes += `
+        ${tagSvg}
+        <rect x="${x}" y="${nodeY}" width="${boxW}" height="${boxH}" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="2" />
+        <text x="${x + boxW / 2}" y="${nodeY + 21}" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#f1f5f9">${node.id === 0 ? 'dummy' : node.val}</text>
+        <text x="${x + boxW / 2}" y="${nodeY + 36}" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#94a3b8">next:${node.next === null ? 'None' : node.next === 0 ? 'dummy' : st.nodes[node.next].val}</text>
+      `;
+    });
+
+    const noneBox = `
+      <rect x="${noneX}" y="${nodeY + 6}" width="50" height="32" rx="7" fill="#0f172a" stroke="#334155" stroke-dasharray="4 3" />
+      <text x="${noneX + 25}" y="${nodeY + 26}" text-anchor="middle" font-family="monospace" font-size="11" fill="#94a3b8">None</text>
+    `;
+
+    $svgStage.innerHTML = `
+      <svg width="${totalW}" height="${totalH}" viewBox="0 0 ${totalW} ${totalH}">
+        <defs>
+          <marker id="arr-slate" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#94a3b8"/></marker>
+          <marker id="arr-muted" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#64748b"/></marker>
+          <marker id="arr-sky" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#38bdf8"/></marker>
+          <marker id="arr-purple" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#a78bfa"/></marker>
+          <marker id="arr-green" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#34d399"/></marker>
+        </defs>
+        ${arrows}
+        ${boxes}
+        ${noneBox}
+      </svg>
+    `;
+  }
+
+  function render() {
+    const st = steps[stepIdx];
+    renderSVG(st);
+
+    // Traverse from dummy.next safely
+    const chain = [];
+    const seen = new Set([0]);
+    let cur = st.nodes[0].next;
+    while (cur !== null && !seen.has(cur)) {
+      seen.add(cur);
+      chain.push(st.nodes[cur].val);
+      cur = st.nodes[cur].next;
+    }
+    $chain.textContent = `dummy.next chain: [${chain.join(' -> ')}]${cur !== null ? ' (rewiring...)' : ' -> None'}`;
+
+    const label = (id) => id === null ? 'None' : id === 0 ? 'dummy(0)' : `node(${st.nodes[id].val})`;
+    const vars = [
+      ['k', st.k],
+      ['groupPrev', label(st.groupPrev)],
+      ['kth', label(st.kth)],
+      ['groupNext', label(st.groupNext)],
+      ['prev', label(st.prev)],
+      ['curr', label(st.curr)],
+      ['tmp', label(st.tmp)],
+      ['head (dummy.next)', label(st.nodes[0].next)]
+    ];
+    $vars.innerHTML = vars.map(([k, v]) =>
+      `<div class="var-item"><span class="var-name">${esc(k)}</span><span class="var-val">${esc(v)}</span></div>`
+    ).join('');
+
+    $explain.textContent = st.explain;
+    $code.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      return `<div class="code-line${st.activeLines.includes(ln) ? ' active' : ''}"><span class="ln">${ln}</span><span class="lc">${esc(line)}</span></div>`;
+    }).join('');
+
+    $counter.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+    $btnReset.disabled = stepIdx === 0;
+    $btnPrev.disabled = stepIdx === 0;
+    $btnNext.disabled = stepIdx === steps.length - 1;
+    $btnPlay.textContent = timer ? 'Pause' : 'Play';
+  }
+
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; render(); } }
+  function togglePlay() {
+    if (timer) stopPlay();
+    else {
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      timer = setInterval(() => {
+        if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+        else stopPlay();
+      }, Number($speed.value));
+      render();
+    }
+  }
+
+  $btnReset.onclick = () => { stopPlay(); stepIdx = 0; render(); };
+  $btnPrev.onclick = () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } };
+  $btnNext.onclick = () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } };
+  $btnPlay.onclick = togglePlay;
+  $speed.oninput = () => { if (timer) { stopPlay(); togglePlay(); } };
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight') $btnNext.click();
+    else if (e.key === 'ArrowLeft') $btnPrev.click();
+    else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'r' || e.key === 'R') $btnReset.click();
+  });
+
+  renderPresets();
+  render();
+})();
+</script>
+</body>
+</html>

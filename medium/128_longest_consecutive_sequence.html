@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>128. Longest Consecutive Sequence — Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --inset: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #f87171;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px;
+  }
+  .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title-row h1 { font-size: 1.35rem; font-weight: 700; }
+  .badge-med {
+    font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase;
+    background: rgba(251, 191, 36, 0.15); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; padding: 4px 10px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill strong { color: var(--sky); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    font-family: inherit; font-size: 0.85rem; background: var(--inset); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--sky); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--sky); color: var(--sky); font-weight: 600; }
+  input[type="range"] { accent-color: var(--sky); cursor: pointer; }
+  .step-counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem; padding: 6px 12px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border);
+  }
+
+  .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .section-title {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .stage-block {
+    background: var(--inset); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  }
+  .stage-block:last-child { margin-bottom: 0; }
+  .sub-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; color: var(--muted); margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .pill-grid { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 16px; }
+  .node-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .ptr-tag {
+    position: absolute; top: -20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  }
+  .ptr-num { background: rgba(56, 189, 248, 0.2); color: var(--sky); border: 1px solid var(--sky); }
+  .ptr-cur { background: rgba(52, 211, 153, 0.2); color: var(--emerald); border: 1px solid var(--emerald); }
+  .ptr-pred { background: rgba(251, 191, 36, 0.2); color: var(--amber); border: 1px solid var(--amber); }
+
+  .set-box {
+    min-width: 54px; height: 46px; padding: 0 12px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1rem; font-weight: 700;
+    background: var(--card); border: 2px solid var(--border); transition: all 0.2s ease;
+  }
+  .set-box.active { border-color: var(--sky); background: rgba(56, 189, 248, 0.16); color: var(--sky); }
+  .set-box.chain { border-color: var(--emerald); background: rgba(52, 211, 153, 0.16); color: var(--emerald); }
+  .set-box.skipped { border-color: var(--amber); background: rgba(251, 191, 36, 0.12); color: var(--amber); opacity: 0.78; }
+  .set-box.best { border-color: var(--violet); background: rgba(167, 139, 250, 0.15); color: var(--violet); }
+  .set-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.66rem; color: var(--muted); }
+
+  .chain-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; }
+  .chain-node {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.95rem; font-weight: 700; padding: 6px 12px; border-radius: 8px;
+    background: rgba(52, 211, 153, 0.15); border: 1px solid var(--emerald); color: var(--emerald);
+  }
+  .chain-arrow { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .empty-hint { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; color: var(--muted); font-style: italic; }
+
+  .explain-box {
+    font-size: 0.94rem; line-height: 1.6; color: var(--text);
+    background: var(--inset); border-left: 3px solid var(--sky);
+    padding: 12px 14px; border-radius: 0 8px 8px 0;
+  }
+  .explain-box.done { border-left-color: var(--emerald); }
+  .explain-box.skip { border-left-color: var(--amber); }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .var-card { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .var-card.wide { grid-column: span 2; }
+  .var-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86rem; font-weight: 600; color: var(--sky); margin-top: 2px; word-break: break-word; }
+
+  .code-wrap {
+    background: var(--inset); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem;
+  }
+  .code-line { display: flex; padding: 2px 10px; border-left: 3px solid transparent; white-space: pre; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+  .ln { width: 28px; color: #475569; user-select: none; flex-shrink: 0; }
+  .code-text { overflow-x: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; color: var(--muted); margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>128. Longest Consecutive Sequence</h1>
+      <span class="badge-med">Medium</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(n)</strong></span>
+      <span class="pill">Space: <strong>O(n)</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="control-group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <label for="speedRange">Speed:</label>
+        <input id="speedRange" type="range" min="100" max="1500" step="50" value="650">
+        <span id="speedLabel" class="pill">650ms</span>
+      </div>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>HashSet Sequence Start Detection</span>
+          <span id="bestBadge" class="pill">longestSeq = 0</span>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>Input nums</span><span id="inputLenBadge">len(nums) = 6</span></div>
+          <div id="inputNumsText" style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.88rem;color:var(--text);"></div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label">
+            <span>numsSet = set(nums) — O(1) membership lookup</span>
+            <span id="checkBadge">check (num - 1) not in numsSet</span>
+          </div>
+          <div id="setGrid" class="pill-grid"></div>
+          <div class="legend">
+            <div class="legend-item"><span class="dot" style="background:var(--sky)"></span>Active num</div>
+            <div class="legend-item"><span class="dot" style="background:var(--amber)"></span>Skipped (num-1 exists)</div>
+            <div class="legend-item"><span class="dot" style="background:var(--emerald)"></span>Current sequence chain</div>
+            <div class="legend-item"><span class="dot" style="background:var(--violet)"></span>Best sequence so far</div>
+          </div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label">
+            <span>Active Streak Expansion</span>
+            <span id="curSeqBadge">currentSeq = —</span>
+          </div>
+          <div id="chainRow" class="chain-row"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div id="explainBox" class="explain-box"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live Variable Inspector</div>
+        <div id="varsGrid" class="vars-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Solution (128_longest_consecutive_sequence.py)</div>
+        <div id="codePanel" class="code-wrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PY_CODE = [
+    "class Solution:",
+    "    def longestConsecutive(self, nums: list[int]) -> int:",
+    "        numsSet = set(nums)",
+    "        longestSeq = 0",
+    "",
+    "        for num in numsSet:",
+    "            if (num - 1) not in numsSet:",
+    "                currentSeq = 1",
+    "                currentNum = num",
+    "",
+    "                while (currentNum + 1) in numsSet:",
+    "                    currentSeq += 1",
+    "                    currentNum += 1",
+    "",
+    "                if currentSeq > longestSeq:",
+    "                    longestSeq = currentSeq",
+    "",
+    "        return longestSeq"
+  ];
+
+  const PRESETS = [
+    { name: "Example 1: nums = [100, 4, 200, 1, 3, 2]", nums: [100, 4, 200, 1, 3, 2] },
+    { name: "Example 3 (Duplicates): nums = [1, 0, 1, 2]", nums: [1, 0, 1, 2] },
+    { name: "Edge Case (Empty): nums = []", nums: [] }
+  ];
+
+  function buildSteps(nums) {
+    const steps = [];
+    const numsSet = Array.from(new Set(nums));
+    const lookup = new Set(numsSet);
+    let longestSeq = 0;
+    let bestChain = [];
+    const checkedNotStart = new Set();
+
+    const snap = (opts) => {
+      steps.push({
+        nums: [...nums],
+        numsSet: [...numsSet],
+        longestSeq,
+        bestChain: [...bestChain],
+        num: opts.num ?? null,
+        pred: opts.pred ?? null,
+        currentSeq: opts.currentSeq ?? null,
+        currentNum: opts.currentNum ?? null,
+        chain: opts.chain ? [...opts.chain] : [],
+        checkedNotStart: new Set(checkedNotStart),
+        activeLine: opts.activeLine,
+        tone: opts.tone || "normal",
+        explanation: opts.explanation
+      });
+    };
+
+    snap({
+      activeLine: 4,
+      explanation: `Build numsSet = {${numsSet.join(", ")}} for O(1) lookups and initialize longestSeq = 0.`
+    });
+
+    for (const num of numsSet) {
+      const hasPred = lookup.has(num - 1);
+      snap({
+        num,
+        pred: hasPred ? num - 1 : null,
+        activeLine: 7,
+        tone: hasPred ? "skip" : "normal",
+        explanation: hasPred
+          ? `Check num = ${num}: (${num} - 1) = ${num - 1} IS in numsSet, so ${num} is not a sequence start. Skip it.`
+          : `Check num = ${num}: (${num} - 1) = ${num - 1} is NOT in numsSet -> ${num} starts a new consecutive sequence!`
+      });
+
+      if (!hasPred) {
+        let currentSeq = 1;
+        let currentNum = num;
+        const chain = [num];
+        snap({
+          num, currentSeq, currentNum, chain,
+          activeLine: 9,
+          explanation: `Initialize currentSeq = 1 and currentNum = ${num}.`
+        });
+
+        while (lookup.has(currentNum + 1)) {
+          currentSeq += 1;
+          currentNum += 1;
+          chain.push(currentNum);
+          snap({
+            num, currentSeq, currentNum, chain,
+            activeLine: 13,
+            explanation: `(${currentNum - 1} + 1) = ${currentNum} is in numsSet! Extend streak: currentSeq = ${currentSeq}, currentNum = ${currentNum}.`
+          });
+        }
+
+        if (currentSeq > longestSeq) {
+          longestSeq = currentSeq;
+          bestChain = [...chain];
+          snap({
+            num, currentSeq, currentNum, chain,
+            activeLine: 16,
+            tone: "done",
+            explanation: `No (${currentNum} + 1) in numsSet. currentSeq (${currentSeq}) > previous longestSeq -> update longestSeq = ${longestSeq}!`
+          });
+        } else {
+          snap({
+            num, currentSeq, currentNum, chain,
+            activeLine: 15,
+            explanation: `No (${currentNum} + 1) in numsSet. currentSeq (${currentSeq}) <= longestSeq (${longestSeq}), keep longestSeq = ${longestSeq}.`
+          });
+        }
+      } else {
+        checkedNotStart.add(num);
+      }
+    }
+
+    snap({
+      activeLine: 18,
+      tone: "done",
+      explanation: `Finished scanning numsSet. Return longestSeq = ${longestSeq}.`
+    });
+
+    return steps;
+  }
+
+  let steps = [];
+  let idx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const btnReset = document.getElementById("btnReset");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnNext = document.getElementById("btnNext");
+  const speedRange = document.getElementById("speedRange");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+
+  PRESETS.forEach((p, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = p.name;
+    presetSelect.appendChild(opt);
+  });
+
+  function renderCode(activeLine) {
+    const panel = document.getElementById("codePanel");
+    panel.innerHTML = "";
+    PY_CODE.forEach((line, n) => {
+      const ln = n + 1;
+      const row = document.createElement("div");
+      row.className = "code-line" + (ln === activeLine ? " active" : "");
+      const num = document.createElement("span");
+      num.className = "ln";
+      num.textContent = String(ln).padStart(2, " ");
+      const txt = document.createElement("span");
+      txt.className = "code-text";
+      txt.textContent = line || " ";
+      row.appendChild(num);
+      row.appendChild(txt);
+      panel.appendChild(row);
+    });
+  }
+
+  function render() {
+    const s = steps[idx];
+    stepCounter.textContent = `Step ${idx + 1} / ${steps.length}`;
+    btnPrev.disabled = idx === 0;
+    btnReset.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+
+    document.getElementById("bestBadge").textContent = `longestSeq = ${s.longestSeq}`;
+    document.getElementById("inputLenBadge").textContent = `len(nums) = ${s.nums.length}`;
+    document.getElementById("inputNumsText").textContent = `[${s.nums.join(", ")}]`;
+    document.getElementById("checkBadge").textContent =
+      s.num !== null ? `num = ${s.num}, num - 1 = ${s.num - 1}` : "check (num - 1) not in numsSet";
+
+    const setGrid = document.getElementById("setGrid");
+    setGrid.innerHTML = "";
+    if (s.numsSet.length === 0) {
+      const e = document.createElement("span");
+      e.className = "empty-hint";
+      e.textContent = "numsSet is empty {}";
+      setGrid.appendChild(e);
+    } else {
+      s.numsSet.forEach(val => {
+        const w = document.createElement("div");
+        w.className = "node-wrap";
+
+        if (s.currentNum === val) {
+          const p = document.createElement("span");
+          p.className = "ptr-tag ptr-cur";
+          p.textContent = s.num === val ? "num, cur" : "cur";
+          w.appendChild(p);
+        } else if (s.num === val) {
+          const p = document.createElement("span");
+          p.className = "ptr-tag ptr-num";
+          p.textContent = "num";
+          w.appendChild(p);
+        } else if (s.pred === val) {
+          const p = document.createElement("span");
+          p.className = "ptr-tag ptr-pred";
+          p.textContent = "num-1";
+          w.appendChild(p);
+        }
+
+        const b = document.createElement("div");
+        let cls = "set-box";
+        if (s.chain.includes(val)) cls += " chain";
+        else if (s.num === val && s.pred !== null) cls += " skipped";
+        else if (s.num === val) cls += " active";
+        else if (s.checkedNotStart.has(val)) cls += " skipped";
+        else if (s.bestChain.includes(val)) cls += " best";
+        b.className = cls;
+        b.textContent = String(val);
+        w.appendChild(b);
+
+        const sub = document.createElement("span");
+        sub.className = "set-sub";
+        sub.textContent = s.bestChain.includes(val) ? "best" : "";
+        w.appendChild(sub);
+        setGrid.appendChild(w);
+      });
+    }
+
+    document.getElementById("curSeqBadge").textContent =
+      s.currentSeq === null ? "currentSeq = —" : `currentSeq = ${s.currentSeq}`;
+    const chainRow = document.getElementById("chainRow");
+    chainRow.innerHTML = "";
+    if (s.chain.length === 0) {
+      const e = document.createElement("span");
+      e.className = "empty-hint";
+      e.textContent = s.bestChain.length > 0
+        ? `Best sequence so far: [${s.bestChain.join(" -> ")}] (length ${s.longestSeq})`
+        : "Waiting for a sequence start (num - 1 not in numsSet)";
+      chainRow.appendChild(e);
+    } else {
+      s.chain.forEach((v, k) => {
+        if (k > 0) {
+          const arr = document.createElement("span");
+          arr.className = "chain-arrow";
+          arr.textContent = "->";
+          chainRow.appendChild(arr);
+        }
+        const chip = document.createElement("span");
+        chip.className = "chain-node";
+        chip.textContent = String(v);
+        chainRow.appendChild(chip);
+      });
+    }
+
+    const exp = document.getElementById("explainBox");
+    exp.className = "explain-box" + (s.tone !== "normal" ? ` ${s.tone}` : "");
+    exp.textContent = s.explanation;
+
+    const vars = [
+      { name: "numsSet", val: `{${s.numsSet.join(", ")}}`, wide: true },
+      { name: "longestSeq", val: String(s.longestSeq) },
+      { name: "num", val: s.num === null ? "None" : String(s.num) },
+      { name: "currentSeq", val: s.currentSeq === null ? "None" : String(s.currentSeq) },
+      { name: "currentNum", val: s.currentNum === null ? "None" : String(s.currentNum) }
+    ];
+    const varsGrid = document.getElementById("varsGrid");
+    varsGrid.innerHTML = "";
+    vars.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "var-card" + (v.wide ? " wide" : "");
+      const n = document.createElement("div");
+      n.className = "var-name";
+      n.textContent = v.name;
+      const val = document.createElement("div");
+      val.className = "var-val";
+      val.textContent = v.val;
+      card.appendChild(n);
+      card.appendChild(val);
+      varsGrid.appendChild(card);
+    });
+
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; btnPlay.textContent = "Play"; } }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (idx >= steps.length - 1) idx = 0;
+    btnPlay.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx < steps.length - 1) { idx++; render(); } else { stopPlay(); }
+    }, Number(speedRange.value));
+  }
+  function loadPreset(pIdx) {
+    stopPlay();
+    steps = buildSteps(PRESETS[pIdx].nums);
+    idx = 0;
+    render();
+  }
+
+  presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+  btnReset.addEventListener("click", () => { stopPlay(); idx = 0; render(); });
+  btnPrev.addEventListener("click", () => { stopPlay(); if (idx > 0) { idx--; render(); } });
+  btnNext.addEventListener("click", () => { stopPlay(); if (idx < steps.length - 1) { idx++; render(); } });
+  btnPlay.addEventListener("click", togglePlay);
+  speedRange.addEventListener("input", () => {
+    speedLabel.textContent = `${speedRange.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  loadPreset(0);
+})();
+</script>
+</body>
+</html>

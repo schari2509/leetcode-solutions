@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>24. Swap Nodes in Pairs — LeetCode Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #0b1220;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --amber: #f59e0b;
+    --green: #22c55e;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.35rem; font-weight: 700; color: #f8fafc; }
+  .badge { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-medium { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .complexity { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+  .complexity span strong { color: var(--accent); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #e0f2fe; font-weight: 600; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); min-width: 95px; text-align: right; }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+  .main-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+
+  .stage-wrap {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px;
+    padding: 16px; overflow-x: auto; min-height: 290px; display: flex; align-items: center; justify-content: center;
+  }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .order-bar {
+    margin-top: 12px; background: var(--card-alt); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px; font-family: var(--mono); font-size: 0.86rem;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+
+  .inspector-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .var-box { background: var(--card-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); }
+  .var-name { font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-size: 0.9rem; color: #f8fafc; font-weight: 600; margin-top: 2px; }
+
+  .explanation {
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 8px; padding: 12px; font-size: 0.9rem; color: #e0f2fe; margin-bottom: 12px; min-height: 64px;
+  }
+  .code-panel { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 0; font-family: var(--mono); font-size: 0.78rem; overflow-x: auto; }
+  .code-line { display: flex; padding: 2px 12px; white-space: pre; color: #cbd5e1; }
+  .code-line.active { background: rgba(245, 158, 11, 0.18); border-left: 3px solid var(--amber); padding-left: 9px; color: #fef3c7; }
+  .ln { color: #64748b; width: 26px; flex-shrink: 0; user-select: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>24. Swap Nodes in Pairs</h1>
+      <span class="badge badge-medium">Medium</span>
+    </div>
+    <div class="complexity">
+      <span>Time: <strong>O(n)</strong></span>
+      <span>Space: <strong>O(1) aux</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect">
+        <option value="0">Example 1: head = [1, 2, 3, 4]</option>
+        <option value="1">Example 4 (Odd): head = [1, 2, 3]</option>
+        <option value="2">Example 3 (Single): head = [1]</option>
+        <option value="3">Example 2 (Edge Empty): head = []</option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="resetBtn">Reset</button>
+      <button id="prevBtn">Prev</button>
+      <button id="playBtn" class="primary">Play</button>
+      <button id="nextBtn">Next</button>
+    </div>
+    <div class="group">
+      <label for="speedSlider">Speed</label>
+      <input id="speedSlider" type="range" min="200" max="1600" step="50" value="750">
+      <span id="speedLabel" class="step-counter" style="min-width:56px;text-align:left;color:var(--muted);">750ms</span>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="section-title">In-Place Linked List Pointer Rewiring</div>
+      <div class="stage-wrap">
+        <svg id="listSvg"></svg>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#a78bfa;"></span><code>prev</code></div>
+        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span><code>first</code></div>
+        <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span><code>second</code></div>
+        <div class="legend-item"><span class="dot" style="background:#22c55e;"></span>Rewired edge / swapped</div>
+      </div>
+      <div class="order-bar">
+        <span>Traversable from <code>dummy.next</code>: <strong id="orderText" style="color:#86efac;">[]</strong></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Live State Inspector</div>
+      <div class="inspector-grid">
+        <div class="var-box"><div class="var-name">dummy</div><div class="var-val" id="vDummy">ListNode(0)</div></div>
+        <div class="var-box"><div class="var-name">prev</div><div class="var-val" id="vPrev">dummy(0)</div></div>
+        <div class="var-box"><div class="var-name">first</div><div class="var-val" id="vFirst">None</div></div>
+        <div class="var-box"><div class="var-name">second</div><div class="var-val" id="vSecond">None</div></div>
+      </div>
+
+      <div class="section-title" style="margin-bottom:4px;">Step Explanation</div>
+      <div class="explanation" id="explanationBox"></div>
+
+      <div class="section-title" style="margin-bottom:4px;">Python Solution</div>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const CODE_LINES = [
+    "class Solution:",
+    "    def swapPairs(self, head: ListNode | None) -> ListNode | None:",
+    "        dummy = ListNode(0, head)",
+    "        prev = dummy",
+    "",
+    "        while prev.next is not None and prev.next.next is not None:",
+    "            first = prev.next",
+    "            second = first.next",
+    "",
+    "            first.next = second.next",
+    "            second.next = first",
+    "            prev.next = second",
+    "",
+    "            prev = first",
+    "",
+    "        return dummy.next"
+  ];
+
+  const PRESETS = [
+    { values: [1, 2, 3, 4] },
+    { values: [1, 2, 3] },
+    { values: [1] },
+    { values: [] }
+  ];
+
+  function buildSimulation(preset) {
+    // Nodes: id 0 is dummy, ids 1..n are initial list nodes
+    const nodes = [{ id: 0, val: 0, isDummy: true }];
+    preset.values.forEach((v, idx) => nodes.push({ id: idx + 1, val: v, isDummy: false }));
+
+    const nextMap = {};
+    for (let i = 0; i < nodes.length; i++) {
+      nextMap[nodes[i].id] = i + 1 < nodes.length ? nodes[i + 1].id : null;
+    }
+
+    let prev = 0;
+    let first = null;
+    let second = null;
+    const swappedSet = new Set();
+    const steps = [];
+
+    function getOrder() {
+      const order = [];
+      let cur = nextMap[0];
+      const seen = new Set();
+      while (cur !== null && !seen.has(cur)) {
+        seen.add(cur);
+        order.push(cur);
+        cur = nextMap[cur];
+      }
+      return order;
+    }
+
+    function nodeLabel(id) {
+      if (id === null || id === undefined) return "None";
+      const nd = nodes[id];
+      return nd.isDummy ? "dummy(0)" : `Node(${nd.val}) [#${id}]`;
+    }
+
+    function snapshot(activeLine, explanation, highlightEdge = null) {
+      steps.push({
+        activeLine,
+        explanation,
+        nextMap: { ...nextMap },
+        prev,
+        first,
+        second,
+        order: getOrder(),
+        swappedIds: Array.from(swappedSet),
+        highlightEdge,
+        prevStr: nodeLabel(prev),
+        firstStr: nodeLabel(first),
+        secondStr: nodeLabel(second)
+      });
+    }
+
+    snapshot(4, "Create dummy = ListNode(0, head) and initialize prev = dummy.");
+
+    while (nextMap[prev] !== null && nextMap[nextMap[prev]] !== null) {
+      snapshot(6, `Loop check: prev.next (${nodeLabel(nextMap[prev])}) and prev.next.next (${nodeLabel(nextMap[nextMap[prev]])}) both exist.`);
+
+      first = nextMap[prev];
+      second = nextMap[first];
+      snapshot(8, `Identify pair: first = prev.next (${nodeLabel(first)}) and second = first.next (${nodeLabel(second)}).`);
+
+      nextMap[first] = nextMap[second];
+      snapshot(10, `Step 1 of swap: first.next = second.next (${nodeLabel(nextMap[first])}).`, { from: first, to: nextMap[first] });
+
+      nextMap[second] = first;
+      snapshot(11, `Step 2 of swap: second.next = first (${nodeLabel(first)}).`, { from: second, to: first });
+
+      nextMap[prev] = second;
+      swappedSet.add(first);
+      swappedSet.add(second);
+      snapshot(12, `Step 3 of swap: prev.next = second (${nodeLabel(second)}). Pair is now swapped.`, { from: prev, to: second });
+
+      prev = first;
+      first = null;
+      second = null;
+      snapshot(14, `Advance prev = first (${nodeLabel(prev)}) to prepare for the next pair.`);
+    }
+
+    snapshot(6, "Loop check: fewer than 2 nodes remain after prev, so exit while loop.");
+    snapshot(16, `Return dummy.next -> [${getOrder().map(id => nodes[id].val).join(", ")}].`);
+
+    return { nodes, steps };
+  }
+
+  let sim = buildSimulation(PRESETS[0]);
+  let stepIdx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const resetBtn = document.getElementById("resetBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const playBtn = document.getElementById("playBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const speedSlider = document.getElementById("speedSlider");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+  const listSvg = document.getElementById("listSvg");
+  const orderText = document.getElementById("orderText");
+  const vPrev = document.getElementById("vPrev");
+  const vFirst = document.getElementById("vFirst");
+  const vSecond = document.getElementById("vSecond");
+  const explanationBox = document.getElementById("explanationBox");
+  const codePanel = document.getElementById("codePanel");
+
+  function renderCode(activeLine) {
+    codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      const cls = ln === activeLine ? "code-line active" : "code-line";
+      const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `<div class="${cls}"><span class="ln">${ln}</span><span>${escaped || " "}</span></div>`;
+    }).join("");
+  }
+
+  function render() {
+    const s = sim.steps[stepIdx];
+    stepCounter.textContent = `Step ${stepIdx + 1} / ${sim.steps.length}`;
+    prevBtn.disabled = stepIdx === 0;
+    nextBtn.disabled = stepIdx === sim.steps.length - 1;
+
+    vPrev.textContent = s.prevStr;
+    vFirst.textContent = s.firstStr;
+    vSecond.textContent = s.secondStr;
+    explanationBox.textContent = s.explanation;
+    renderCode(s.activeLine);
+
+    const orderedVals = s.order.map(id => sim.nodes[id].val);
+    orderText.textContent = `[${orderedVals.join(", ")}]`;
+
+    // Layout nodes in current traversable order (with any temporarily detached tail appended safely)
+    const displayIds = [0, ...s.order];
+    for (const nd of sim.nodes) {
+      if (!displayIds.includes(nd.id)) displayIds.push(nd.id);
+    }
+
+    const spacing = 128;
+    const nodeW = 76;
+    const nodeH = 44;
+    const startX = 48;
+    const baseY = 120;
+    const width = Math.max(460, startX + displayIds.length * spacing + 50);
+    const height = 240;
+
+    const pos = {};
+    displayIds.forEach((id, idx) => {
+      pos[id] = { x: startX + idx * spacing, y: baseY };
+    });
+
+    listSvg.setAttribute("width", width);
+    listSvg.setAttribute("height", height);
+
+    let defs = `
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,1 L7,4 L0,7 Z" fill="#64748b" />
+        </marker>
+        <marker id="arr-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,1 L7,4 L0,7 Z" fill="#22c55e" />
+        </marker>
+      </defs>
+    `;
+
+    let edgesSvg = "";
+    for (const id of displayIds) {
+      const target = s.nextMap[id];
+      const p1 = pos[id];
+      const isHighlight = s.highlightEdge && s.highlightEdge.from === id && s.highlightEdge.to === target;
+      const stroke = isHighlight ? "#22c55e" : "#64748b";
+      const marker = isHighlight ? "url(#arr-green)" : "url(#arr)";
+
+      if (target === null) {
+        const nx = p1.x + nodeW + 30;
+        const ny = p1.y + nodeH / 2;
+        edgesSvg += `
+          <line x1="${p1.x + nodeW}" y1="${ny}" x2="${nx - 4}" y2="${ny}" stroke="${stroke}" stroke-width="${isHighlight ? 2.5 : 1.6}" marker-end="${marker}" />
+          <text x="${nx + 4}" y="${ny + 4}" fill="#64748b" font-family="monospace" font-size="11">None</text>
+        `;
+      } else {
+        const p2 = pos[target];
+        const x1 = p1.x + nodeW;
+        const y1 = p1.y + nodeH / 2;
+        const x2 = p2.x;
+        const y2 = p2.y + nodeH / 2;
+        const idx1 = displayIds.indexOf(id);
+        const idx2 = displayIds.indexOf(target);
+
+        if (idx2 === idx1 + 1) {
+          edgesSvg += `<line x1="${x1}" y1="${y1}" x2="${x2 - 2}" y2="${y2}" stroke="${stroke}" stroke-width="${isHighlight ? 2.5 : 1.8}" marker-end="${marker}" />`;
+        } else {
+          const arcY = idx2 > idx1 ? baseY - 46 : baseY + nodeH + 46;
+          const sx = p1.x + nodeW / 2;
+          const sy = idx2 > idx1 ? p1.y : p1.y + nodeH;
+          const ex = p2.x + nodeW / 2;
+          const ey = idx2 > idx1 ? p2.y - 2 : p2.y + nodeH + 2;
+          edgesSvg += `<path d="M ${sx} ${sy} Q ${(sx + ex) / 2} ${arcY} ${ex} ${ey}" fill="none" stroke="${stroke}" stroke-width="${isHighlight ? 2.5 : 1.8}" marker-end="${marker}" />`;
+        }
+      }
+    }
+
+    const swappedSet = new Set(s.swappedIds);
+    let nodesSvg = displayIds.map(id => {
+      const nd = sim.nodes[id];
+      const p = pos[id];
+      let fill = nd.isDummy ? "#1e293b" : "#0f172a";
+      let stroke = nd.isDummy ? "#64748b" : "#475569";
+      if (swappedSet.has(id)) { stroke = "#22c55e"; fill = "#052e16"; }
+      if (id === s.prev) { stroke = "#a78bfa"; }
+      if (id === s.first) { stroke = "#f59e0b"; fill = "#451a03"; }
+      if (id === s.second) { stroke = "#38bdf8"; fill = "#082f49"; }
+
+      const tags = [];
+      if (id === s.prev) tags.push({ name: "prev", color: "#a78bfa" });
+      if (id === s.first) tags.push({ name: "first", color: "#f59e0b" });
+      if (id === s.second) tags.push({ name: "second", color: "#38bdf8" });
+
+      const tagSvg = tags.map((t, ti) =>
+        `<rect x="${p.x + 8}" y="${p.y - 26 - ti * 20}" width="60" height="17" rx="4" fill="rgba(15,23,42,0.9)" stroke="${t.color}" stroke-width="1.2" />
+         <text x="${p.x + 38}" y="${p.y - 14 - ti * 20}" text-anchor="middle" fill="${t.color}" font-family="monospace" font-size="10.5" font-weight="700">${t.name}</text>`
+      ).join("");
+
+      return `
+        <g>
+          ${tagSvg}
+          <rect x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2.2" />
+          <text x="${p.x + nodeW / 2}" y="${p.y + 26}" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-size="14" font-weight="700">${nd.isDummy ? "dummy(0)" : nd.val}</text>
+        </g>
+      `;
+    }).join("");
+
+    listSvg.innerHTML = defs + edgesSvg + nodesSvg;
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; playBtn.textContent = "Play"; }
+  }
+
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (stepIdx >= sim.steps.length - 1) stepIdx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); }
+      else stopPlay();
+    }, Number(speedSlider.value));
+  }
+
+  presetSelect.addEventListener("change", () => {
+    stopPlay();
+    sim = buildSimulation(PRESETS[Number(presetSelect.value)]);
+    stepIdx = 0;
+    render();
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+  prevBtn.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+  nextBtn.addEventListener("click", () => { stopPlay(); if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); } });
+  playBtn.addEventListener("click", togglePlay);
+  speedSlider.addEventListener("input", () => {
+    speedLabel.textContent = `${speedSlider.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  window.__SIM_CHECK__ = () => PRESETS.map(p => buildSimulation(p).steps.length);
+  render();
+})();
+</script>
+</body>
+</html>

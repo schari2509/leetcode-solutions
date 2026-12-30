@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>34. Find First and Last Position of Element in Sorted Array — LeetCode Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card-alt: #0b1220; --border: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --amber: #f59e0b;
+    --green: #22c55e; --purple: #a78bfa; --red: #ef4444;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.25rem; font-weight: 700; color: #f8fafc; }
+  .badge { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-medium { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .complexity { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+  .complexity span strong { color: var(--accent); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; }
+  select:hover, button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #e0f2fe; font-weight: 600; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); min-width: 95px; text-align: right; }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+  .main-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+
+  .phase-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .phase-pill {
+    font-family: var(--mono); font-size: 0.78rem; padding: 5px 11px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--card-alt); color: var(--muted);
+  }
+  .phase-pill.active { border-color: var(--amber); background: rgba(245, 158, 11, 0.15); color: #fef3c7; font-weight: 700; }
+  .phase-pill.done { border-color: var(--green); background: rgba(34, 197, 94, 0.14); color: #86efac; }
+
+  .stage-box {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 24px 14px;
+    overflow-x: auto; min-height: 240px; display: flex; align-items: center; justify-content: center;
+  }
+  .cells-row { display: flex; gap: 12px; align-items: flex-end; justify-content: center; }
+  .cell-col { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 62px; transition: opacity 0.2s; }
+  .cell-col.dim { opacity: 0.28; }
+  .ptr-tags { min-height: 40px; display: flex; flex-direction: column; gap: 3px; align-items: center; justify-content: flex-end; }
+  .ptr-tag { font-family: var(--mono); font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+  .tag-l { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
+  .tag-m { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+  .tag-r { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; border: 1px solid #a78bfa; }
+  .tag-b { background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid #22c55e; }
+
+  .cell-box {
+    width: 56px; height: 52px; border-radius: 8px; border: 2px solid var(--border); background: #0f172a;
+    display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: 1.05rem;
+  }
+  .cell-box.mid { border-color: var(--amber); background: #451a03; color: #fef3c7; }
+  .cell-box.bound { border-color: var(--green); background: #052e16; color: #dcfce7; }
+  .cell-box.target-eq { box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.5); }
+  .cell-idx { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
+
+  .result-banner {
+    margin-top: 12px; background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; font-family: var(--mono); font-size: 0.86rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+
+  .inspector-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .var-box { background: var(--card-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); }
+  .var-name { font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-size: 0.9rem; color: #f8fafc; font-weight: 600; margin-top: 2px; }
+
+  .explanation {
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 8px; padding: 12px; font-size: 0.9rem; color: #e0f2fe; margin-bottom: 12px; min-height: 64px;
+  }
+  .code-panel { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 0; font-family: var(--mono); font-size: 0.74rem; overflow-x: auto; }
+  .code-line { display: flex; padding: 2px 12px; white-space: pre; color: #cbd5e1; }
+  .code-line.active { background: rgba(245, 158, 11, 0.18); border-left: 3px solid var(--amber); padding-left: 9px; color: #fef3c7; }
+  .ln { color: #64748b; width: 26px; flex-shrink: 0; user-select: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>34. Find First and Last Position of Element in Sorted Array</h1>
+      <span class="badge badge-medium">Medium</span>
+    </div>
+    <div class="complexity">
+      <span>Time: <strong>O(log n)</strong></span>
+      <span>Space: <strong>O(1) aux</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect">
+        <option value="0">Example 1: nums = [5, 7, 7, 8, 8, 10], target = 8</option>
+        <option value="1">Example 2 (Missing): nums = [5, 7, 7, 8, 8, 10], target = 6</option>
+        <option value="2">All Matching: nums = [2, 2, 2, 2, 2, 2], target = 2</option>
+        <option value="3">Example 3 (Edge Empty): nums = [], target = 0</option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="resetBtn">Reset</button>
+      <button id="prevBtn">Prev</button>
+      <button id="playBtn" class="primary">Play</button>
+      <button id="nextBtn">Next</button>
+    </div>
+    <div class="group">
+      <label for="speedSlider">Speed</label>
+      <input id="speedSlider" type="range" min="200" max="1600" step="50" value="750">
+      <span id="speedLabel" class="step-counter" style="min-width:56px;text-align:left;color:var(--muted);">750ms</span>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="section-title">Two-Pass Binary Search (<code>findBound</code>)</div>
+      <div class="phase-row">
+        <div class="phase-pill" id="p1">1. findBound(isFirst=True)</div>
+        <div class="phase-pill" id="p2">2. findBound(isFirst=False)</div>
+      </div>
+      <div class="stage-box">
+        <div class="cells-row" id="cellsRow"></div>
+      </div>
+      <div class="result-banner">
+        <span><code>firstIndex</code>: <strong id="rFirst" style="color:#86efac;">—</strong></span>
+        <span><code>lastIndex</code>: <strong id="rLast" style="color:#86efac;">—</strong></span>
+        <span>Result: <strong id="rPair" style="color:#38bdf8;">—</strong></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Live State Inspector</div>
+      <div class="inspector-grid">
+        <div class="var-box"><div class="var-name">target / isFirst</div><div class="var-val" id="vTargetFirst">8 / True</div></div>
+        <div class="var-box"><div class="var-name">bound</div><div class="var-val" id="vBound">-1</div></div>
+        <div class="var-box"><div class="var-name">left / right</div><div class="var-val" id="vLR">0 / 5</div></div>
+        <div class="var-box"><div class="var-name">mid / nums[mid]</div><div class="var-val" id="vMid">—</div></div>
+      </div>
+
+      <div class="section-title" style="margin-bottom:4px;">Step Explanation</div>
+      <div class="explanation" id="explanationBox"></div>
+
+      <div class="section-title" style="margin-bottom:4px;">Python Solution</div>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const CODE_LINES = [
+    "class Solution:",
+    "    def searchRange(self, nums: list[int], target: int) -> list[int]:",
+    "        def findBound(isFirst: bool) -> int:",
+    "            left, right = 0, len(nums) - 1",
+    "            bound = -1",
+    "            while left <= right:",
+    "                mid = left + (right - left) // 2",
+    "                if nums[mid] == target:",
+    "                    bound = mid",
+    "                    if isFirst:",
+    "                        right = mid - 1",
+    "                    else:",
+    "                        left = mid + 1",
+    "                elif nums[mid] < target:",
+    "                    left = mid + 1",
+    "                else:",
+    "                    right = mid - 1",
+    "            return bound",
+    "        firstIndex = findBound(True)",
+    "        if firstIndex == -1:",
+    "            return [-1, -1]",
+    "        lastIndex = findBound(False)",
+    "        return [firstIndex, lastIndex]"
+  ];
+
+  const PRESETS = [
+    { nums: [5, 7, 7, 8, 8, 10], target: 8 },
+    { nums: [5, 7, 7, 8, 8, 10], target: 6 },
+    { nums: [2, 2, 2, 2, 2, 2], target: 2 },
+    { nums: [], target: 0 }
+  ];
+
+  function buildSimulation(preset) {
+    const nums = preset.nums.slice();
+    const target = preset.target;
+    const steps = [];
+    let firstIndex = null;
+    let lastIndex = null;
+
+    function runBound(isFirst) {
+      let left = 0;
+      let right = nums.length - 1;
+      let bound = -1;
+
+      steps.push({
+        nums, target,
+        isFirst: isFirst ? "True" : "False",
+        phase: isFirst ? 1 : 2,
+        left, right, bound, mid: null,
+        firstIndex, lastIndex,
+        resultPair: "—",
+        activeLine: 5,
+        explanation: `Call findBound(isFirst=${isFirst ? "True" : "False"}): left = 0, right = ${right}, bound = -1.`
+      });
+
+      while (left <= right) {
+        const mid = left + Math.floor((right - left) / 2);
+        steps.push({
+          nums, target,
+          isFirst: isFirst ? "True" : "False",
+          phase: isFirst ? 1 : 2,
+          left, right, bound, mid,
+          firstIndex, lastIndex,
+          resultPair: "—",
+          activeLine: 7,
+          explanation: `mid = ${mid}, nums[${mid}] = ${nums[mid]}. Compare against target = ${target}.`
+        });
+
+        if (nums[mid] === target) {
+          bound = mid;
+          if (isFirst) {
+            right = mid - 1;
+            steps.push({
+              nums, target, isFirst: "True", phase: 1,
+              left, right, bound, mid, firstIndex, lastIndex, resultPair: "—",
+              activeLine: 11,
+              explanation: `Match! Record bound = ${bound}. Since isFirst is True, shrink right = mid - 1 = ${right} to look for an earlier occurrence.`
+            });
+          } else {
+            left = mid + 1;
+            steps.push({
+              nums, target, isFirst: "False", phase: 2,
+              left, right, bound, mid, firstIndex, lastIndex, resultPair: "—",
+              activeLine: 13,
+              explanation: `Match! Record bound = ${bound}. Since isFirst is False, advance left = mid + 1 = ${left} to look for a later occurrence.`
+            });
+          }
+        } else if (nums[mid] < target) {
+          left = mid + 1;
+          steps.push({
+            nums, target, isFirst: isFirst ? "True" : "False", phase: isFirst ? 1 : 2,
+            left, right, bound, mid, firstIndex, lastIndex, resultPair: "—",
+            activeLine: 15,
+            explanation: `nums[${mid}] (${nums[mid]}) < ${target}: move left = mid + 1 = ${left}.`
+          });
+        } else {
+          right = mid - 1;
+          steps.push({
+            nums, target, isFirst: isFirst ? "True" : "False", phase: isFirst ? 1 : 2,
+            left, right, bound, mid, firstIndex, lastIndex, resultPair: "—",
+            activeLine: 17,
+            explanation: `nums[${mid}] (${nums[mid]}) > ${target}: move right = mid - 1 = ${right}.`
+          });
+        }
+      }
+
+      steps.push({
+        nums, target, isFirst: isFirst ? "True" : "False", phase: isFirst ? 1 : 2,
+        left, right, bound, mid: null, firstIndex, lastIndex, resultPair: "—",
+        activeLine: 18,
+        explanation: `Loop ended (left=${left} > right=${right}). Return bound = ${bound}.`
+      });
+      return bound;
+    }
+
+    firstIndex = runBound(true);
+    if (firstIndex === -1) {
+      steps.push({
+        nums, target, isFirst: "True", phase: 1,
+        left: 0, right: nums.length - 1, bound: -1, mid: null,
+        firstIndex, lastIndex: -1, resultPair: "[-1, -1]",
+        activeLine: 21,
+        explanation: `firstIndex == -1: target ${target} does not exist in nums. Short-circuit and return [-1, -1].`
+      });
+      return { steps };
+    }
+
+    steps.push({
+      nums, target, isFirst: "True", phase: 1,
+      left: 0, right: nums.length - 1, bound: firstIndex, mid: null,
+      firstIndex, lastIndex: null, resultPair: "—",
+      activeLine: 22,
+      explanation: `firstIndex = ${firstIndex} found. Now run second binary search findBound(False) for lastIndex.`
+    });
+
+    lastIndex = runBound(false);
+    steps.push({
+      nums, target, isFirst: "False", phase: 2,
+      left: 0, right: nums.length - 1, bound: lastIndex, mid: null,
+      firstIndex, lastIndex, resultPair: `[${firstIndex}, ${lastIndex}]`,
+      activeLine: 23,
+      explanation: `Both bounds found! Return [${firstIndex}, ${lastIndex}].`
+    });
+
+    return { steps };
+  }
+
+  let sim = buildSimulation(PRESETS[0]);
+  let stepIdx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const resetBtn = document.getElementById("resetBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const playBtn = document.getElementById("playBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const speedSlider = document.getElementById("speedSlider");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+  const p1 = document.getElementById("p1");
+  const p2 = document.getElementById("p2");
+  const cellsRow = document.getElementById("cellsRow");
+  const rFirst = document.getElementById("rFirst");
+  const rLast = document.getElementById("rLast");
+  const rPair = document.getElementById("rPair");
+  const vTargetFirst = document.getElementById("vTargetFirst");
+  const vBound = document.getElementById("vBound");
+  const vLR = document.getElementById("vLR");
+  const vMid = document.getElementById("vMid");
+  const explanationBox = document.getElementById("explanationBox");
+  const codePanel = document.getElementById("codePanel");
+
+  function renderCode(activeLine) {
+    codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      const cls = ln === activeLine ? "code-line active" : "code-line";
+      const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `<div class="${cls}"><span class="ln">${ln}</span><span>${escaped || " "}</span></div>`;
+    }).join("");
+  }
+
+  function render() {
+    const s = sim.steps[stepIdx];
+    stepCounter.textContent = `Step ${stepIdx + 1} / ${sim.steps.length}`;
+    prevBtn.disabled = stepIdx === 0;
+    nextBtn.disabled = stepIdx === sim.steps.length - 1;
+
+    p1.className = "phase-pill " + (s.phase === 1 ? "active" : "done");
+    p2.className = "phase-pill " + (s.phase === 2 ? (s.resultPair !== "—" ? "done" : "active") : "");
+
+    rFirst.textContent = s.firstIndex === null ? "—" : s.firstIndex;
+    rLast.textContent = s.lastIndex === null ? "—" : s.lastIndex;
+    rPair.textContent = s.resultPair;
+
+    vTargetFirst.textContent = `${s.target} / ${s.isFirst}`;
+    vBound.textContent = s.bound;
+    vLR.textContent = `${s.left} / ${s.right}`;
+    vMid.textContent = s.mid === null ? "—" : `${s.mid} / ${s.nums[s.mid]}`;
+    explanationBox.textContent = s.explanation;
+    renderCode(s.activeLine);
+
+    if (s.nums.length === 0) {
+      cellsRow.innerHTML = `<div style="color:var(--muted);font-family:var(--mono);">nums = [] (empty array)</div>`;
+      return;
+    }
+
+    cellsRow.innerHTML = s.nums.map((val, idx) => {
+      const inWindow = idx >= s.left && idx <= s.right;
+      const tags = [];
+      if (idx === s.left) tags.push(`<span class="ptr-tag tag-l">L</span>`);
+      if (idx === s.mid) tags.push(`<span class="ptr-tag tag-m">M</span>`);
+      if (idx === s.right) tags.push(`<span class="ptr-tag tag-r">R</span>`);
+      if (idx === s.bound) tags.push(`<span class="ptr-tag tag-b">bound</span>`);
+
+      let cls = "";
+      if (idx === s.bound || idx === s.firstIndex || idx === s.lastIndex) cls = "bound";
+      else if (idx === s.mid) cls = "mid";
+      if (val === s.target) cls += " target-eq";
+
+      return `
+        <div class="cell-col ${inWindow || idx === s.bound || idx === s.firstIndex || idx === s.lastIndex ? "" : "dim"}">
+          <div class="ptr-tags">${tags.join("")}</div>
+          <div class="cell-box ${cls}">${val}</div>
+          <div class="cell-idx">[${idx}]</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; playBtn.textContent = "Play"; }
+  }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (stepIdx >= sim.steps.length - 1) stepIdx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); }
+      else stopPlay();
+    }, Number(speedSlider.value));
+  }
+
+  presetSelect.addEventListener("change", () => {
+    stopPlay();
+    sim = buildSimulation(PRESETS[Number(presetSelect.value)]);
+    stepIdx = 0;
+    render();
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+  prevBtn.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+  nextBtn.addEventListener("click", () => { stopPlay(); if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); } });
+  playBtn.addEventListener("click", togglePlay);
+  speedSlider.addEventListener("input", () => {
+    speedLabel.textContent = `${speedSlider.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  window.__SIM_CHECK__ = () => PRESETS.map(p => buildSimulation(p).steps.length);
+  render();
+})();
+</script>
+</body>
+</html>

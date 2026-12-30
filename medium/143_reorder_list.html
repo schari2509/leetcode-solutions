@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>143. Reorder List — Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --inset: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #f87171;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px;
+  }
+  .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title-row h1 { font-size: 1.35rem; font-weight: 700; }
+  .badge-med {
+    font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase;
+    background: rgba(251, 191, 36, 0.15); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; padding: 4px 10px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill strong { color: var(--sky); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    font-family: inherit; font-size: 0.85rem; background: var(--inset); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--sky); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--sky); color: var(--sky); font-weight: 600; }
+  input[type="range"] { accent-color: var(--sky); cursor: pointer; }
+  .step-counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem; padding: 6px 12px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border);
+  }
+
+  .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .section-title {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .stage-block {
+    background: var(--inset); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  }
+  .stage-block:last-child { margin-bottom: 0; }
+  .sub-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; color: var(--muted); margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .phase-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .ptab {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.74rem; padding: 4px 10px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--inset); color: var(--muted);
+  }
+  .ptab.active { border-color: var(--sky); background: rgba(56, 189, 248, 0.16); color: var(--sky); font-weight: 700; }
+  .ptab.done { border-color: rgba(52, 211, 153, 0.5); color: var(--emerald); }
+
+  .chain-vis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 20px; padding-bottom: 6px; min-height: 70px; }
+  .node-box-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .ptr-stack {
+    position: absolute; top: -22px; display: flex; gap: 3px;
+  }
+  .p-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.66rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+    border: 1px solid; white-space: nowrap;
+  }
+  .node-card {
+    min-width: 52px; height: 46px; padding: 0 10px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1rem; font-weight: 700;
+    background: var(--card); border: 2px solid var(--border);
+  }
+  .node-card.first-half { border-color: var(--sky); color: var(--sky); }
+  .node-card.second-half { border-color: var(--violet); color: var(--violet); }
+  .node-card.merged { border-color: var(--emerald); background: rgba(52, 211, 153, 0.12); color: var(--emerald); }
+  .arrow-sym { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); font-size: 1rem; }
+  .null-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; color: var(--muted); padding: 4px 8px; border-radius: 6px;
+    border: 1px dashed var(--border);
+  }
+
+  .explain-box {
+    font-size: 0.94rem; line-height: 1.6; color: var(--text);
+    background: var(--inset); border-left: 3px solid var(--sky);
+    padding: 12px 14px; border-radius: 0 8px 8px 0;
+  }
+  .explain-box.done { border-left-color: var(--emerald); }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .var-card { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .var-card.wide { grid-column: span 2; }
+  .var-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; font-weight: 600; color: var(--sky); margin-top: 2px; word-break: break-word; }
+
+  .code-wrap {
+    background: var(--inset); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem;
+  }
+  .code-line { display: flex; padding: 1.5px 10px; border-left: 3px solid transparent; white-space: pre; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+  .ln { width: 28px; color: #475569; user-select: none; flex-shrink: 0; }
+  .code-text { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>143. Reorder List</h1>
+      <span class="badge-med">Medium</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(n)</strong></span>
+      <span class="pill">Space: <strong>O(1)</strong> in-place</span>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="control-group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <label for="speedRange">Speed:</label>
+        <input id="speedRange" type="range" min="100" max="1500" step="50" value="700">
+        <span id="speedLabel" class="pill">700ms</span>
+      </div>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>Split -> Reverse -> Interleave Stage</span>
+          <span id="lenPill" class="pill">n = 4</span>
+        </div>
+
+        <div class="phase-tabs">
+          <span id="tab1" class="ptab">1. Find Midpoint &amp; Split</span>
+          <span id="tab2" class="ptab">2. Reverse Second Half</span>
+          <span id="tab3" class="ptab">3. Interleave Halves</span>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span id="primaryLabel">Linked List (head)</span><span>in-place pointer links</span></div>
+          <div id="primaryChain" class="chain-vis"></div>
+        </div>
+
+        <div id="secondaryBlock" class="stage-block" style="display:none;">
+          <div class="sub-label"><span id="secondaryLabel">Second Half</span><span>being reversed / interleaved</span></div>
+          <div id="secondaryChain" class="chain-vis"></div>
+        </div>
+
+        <div id="mergedBlock" class="stage-block" style="display:none;">
+          <div class="sub-label"><span>Live Reachable Order from head</span><span>following head.next</span></div>
+          <div id="mergedChain" class="chain-vis"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div id="explainBox" class="explain-box"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live Variable Inspector</div>
+        <div id="varsGrid" class="vars-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Solution (143_reorder_list.py)</div>
+        <div id="codePanel" class="code-wrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PY_CODE = [
+    "class Solution:",
+    "    def reorderList(self, head: ListNode | None) -> None:",
+    "        if not head or not head.next or not head.next.next:",
+    "            return",
+    "",
+    "        # 1. Split the list into two halves using slow and fast pointers",
+    "        slow = head",
+    "        fast = head.next",
+    "        while fast and fast.next:",
+    "            slow = slow.next",
+    "            fast = fast.next.next",
+    "",
+    "        # 2. Reverse the second half of the list",
+    "        second = slow.next",
+    "        slow.next = None",
+    "        prev = None",
+    "        curr = second",
+    "        while curr:",
+    "            tmp = curr.next",
+    "            curr.next = prev",
+    "            prev = curr",
+    "            curr = tmp",
+    "",
+    "        # 3. Interleave the first half and the reversed second half",
+    "        first = head",
+    "        second = prev",
+    "        while second:",
+    "            tmp1 = first.next",
+    "            tmp2 = second.next",
+    "",
+    "            first.next = second",
+    "            second.next = tmp1",
+    "",
+    "            first = tmp1",
+    "            second = tmp2"
+  ];
+
+  const PRESETS = [
+    { name: "Example 1 (Even): head = [1, 2, 3, 4]", vals: [1, 2, 3, 4] },
+    { name: "Example 2 (Odd): head = [1, 2, 3, 4, 5]", vals: [1, 2, 3, 4, 5] },
+    { name: "Edge Case (Length <= 2): head = [1, 2]", vals: [1, 2] }
+  ];
+
+  function buildSteps(vals) {
+    const steps = [];
+    const nodes = vals.map((v, i) => ({ id: i, val: v, next: i + 1 < vals.length ? i + 1 : null }));
+
+    const traceChain = (startId, limit = 20) => {
+      const out = [];
+      let cur = startId;
+      const seen = new Set();
+      while (cur !== null && !seen.has(cur) && out.length < limit) {
+        seen.add(cur);
+        out.push(cur);
+        cur = nodes[cur].next;
+      }
+      return out;
+    };
+
+    const snap = (opts) => {
+      steps.push({
+        vals: [...vals],
+        nexts: nodes.map(nd => nd.next),
+        phase: opts.phase,
+        ptrs: { ...(opts.ptrs || {}) },
+        primaryList: opts.primaryList ? [...opts.primaryList] : traceChain(0),
+        secondaryList: opts.secondaryList ? [...opts.secondaryList] : null,
+        mergedList: opts.showMerged ? traceChain(0) : null,
+        activeLine: opts.activeLine,
+        tone: opts.tone || "normal",
+        explanation: opts.explanation
+      });
+    };
+
+    const fmt = (id) => (id === null || id === undefined ? "None" : `Node(${vals[id]})`);
+
+    if (vals.length <= 2) {
+      snap({
+        phase: 1,
+        activeLine: 3,
+        tone: "normal",
+        explanation: `Check guard: if not head or not head.next or not head.next.next (list length is ${vals.length} <= 2).`
+      });
+      snap({
+        phase: 1,
+        activeLine: 4,
+        tone: "done",
+        explanation: `List length <= 2 is already in reordered form [${vals.join(" -> ")}]. Return immediately.`
+      });
+      return steps;
+    }
+
+    // Phase 1: Split
+    let slow = 0;
+    let fast = nodes[0].next;
+    snap({
+      phase: 1,
+      ptrs: { slow, fast },
+      activeLine: 8,
+      explanation: `Phase 1: Initialize slow = head (${fmt(slow)}) and fast = head.next (${fmt(fast)}).`
+    });
+
+    while (fast !== null && nodes[fast].next !== null) {
+      slow = nodes[slow].next;
+      fast = nodes[nodes[fast].next].next;
+      snap({
+        phase: 1,
+        ptrs: { slow, fast },
+        activeLine: 11,
+        explanation: `Advance slow by 1 -> ${fmt(slow)}, and fast by 2 -> ${fmt(fast)}.`
+      });
+    }
+
+    // Phase 2: Reverse second half
+    let second = nodes[slow].next;
+    nodes[slow].next = null;
+    let prev = null;
+    let curr = second;
+    let tmp = null;
+
+    const firstHalf = traceChain(0);
+    snap({
+      phase: 2,
+      ptrs: { slow, second, prev, curr },
+      primaryList: firstHalf,
+      secondaryList: traceChain(second),
+      activeLine: 17,
+      explanation: `Split at slow (${fmt(slow)}): second = slow.next (${fmt(second)}), set slow.next = None. Set prev = None, curr = second.`
+    });
+
+    const revRem = (c) => traceChain(c);
+    while (curr !== null) {
+      tmp = nodes[curr].next;
+      snap({
+        phase: 2,
+        ptrs: { prev, curr, tmp },
+        primaryList: firstHalf,
+        secondaryList: [...traceChain(prev).reverse(), ...revRem(curr)],
+        activeLine: 19,
+        explanation: `Save tmp = curr.next (${fmt(tmp)}) before reversing curr (${fmt(curr)}).next.`
+      });
+
+      nodes[curr].next = prev;
+      prev = curr;
+      curr = tmp;
+      snap({
+        phase: 2,
+        ptrs: { prev, curr, tmp },
+        primaryList: firstHalf,
+        secondaryList: [...traceChain(prev), ...revRem(curr)],
+        activeLine: 22,
+        explanation: `Reverse link: point Node(${vals[prev]}).next -> ${prev === null ? "None" : fmt(nodes[prev].next)}. Advance prev = ${fmt(prev)}, curr = ${fmt(curr)}.`
+      });
+    }
+
+    // Phase 3: Interleave
+    let first = 0;
+    second = prev;
+    snap({
+      phase: 3,
+      ptrs: { first, second },
+      primaryList: traceChain(first),
+      secondaryList: traceChain(second),
+      showMerged: true,
+      activeLine: 26,
+      explanation: `Phase 3: Set first = head (${fmt(first)}) and second = prev (${fmt(second)}). Ready to interleave.`
+    });
+
+    while (second !== null) {
+      const tmp1 = nodes[first].next;
+      const tmp2 = nodes[second].next;
+      snap({
+        phase: 3,
+        ptrs: { first, second, tmp1, tmp2 },
+        primaryList: traceChain(first),
+        secondaryList: traceChain(second),
+        showMerged: true,
+        activeLine: 29,
+        explanation: `Save tmp1 = first.next (${fmt(tmp1)}) and tmp2 = second.next (${fmt(tmp2)}).`
+      });
+
+      nodes[first].next = second;
+      nodes[second].next = tmp1;
+      first = tmp1;
+      second = tmp2;
+
+      snap({
+        phase: 3,
+        ptrs: { first, second, tmp1, tmp2 },
+        primaryList: first !== null ? traceChain(first) : [],
+        secondaryList: second !== null ? traceChain(second) : [],
+        showMerged: true,
+        activeLine: 35,
+        tone: second === null ? "done" : "normal",
+        explanation: `Splice: first.next = second, second.next = tmp1. Advance first = ${fmt(first)}, second = ${fmt(second)}.`
+      });
+    }
+
+    return steps;
+  }
+
+  let steps = [];
+  let idx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const btnReset = document.getElementById("btnReset");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnNext = document.getElementById("btnNext");
+  const speedRange = document.getElementById("speedRange");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+
+  PRESETS.forEach((p, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = p.name;
+    presetSelect.appendChild(opt);
+  });
+
+  function renderCode(activeLine) {
+    const panel = document.getElementById("codePanel");
+    panel.innerHTML = "";
+    PY_CODE.forEach((line, n) => {
+      const ln = n + 1;
+      const row = document.createElement("div");
+      row.className = "code-line" + (ln === activeLine ? " active" : "");
+      const num = document.createElement("span");
+      num.className = "ln";
+      num.textContent = String(ln).padStart(2, " ");
+      const txt = document.createElement("span");
+      txt.className = "code-text";
+      txt.textContent = line || " ";
+      row.appendChild(num);
+      row.appendChild(txt);
+      panel.appendChild(row);
+    });
+  }
+
+  const PTR_COLORS = {
+    slow: "#38bdf8",
+    fast: "#fbbf24",
+    prev: "#34d399",
+    curr: "#38bdf8",
+    tmp: "#fbbf24",
+    first: "#38bdf8",
+    second: "#a78bfa",
+    tmp1: "#fbbf24",
+    tmp2: "#f87171"
+  };
+
+  function renderChain(containerId, listIds, s, cardClass, showArrows = true) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = "";
+    if (!listIds || listIds.length === 0) {
+      const np = document.createElement("span");
+      np.className = "null-pill";
+      np.textContent = "None (empty)";
+      el.appendChild(np);
+      return;
+    }
+    listIds.forEach((nodeId, pos) => {
+      if (pos > 0 && showArrows) {
+        const arr = document.createElement("span");
+        arr.className = "arrow-sym";
+        arr.textContent = "->";
+        el.appendChild(arr);
+      }
+      const wrap = document.createElement("div");
+      wrap.className = "node-box-wrap";
+
+      const matchingPtrs = Object.entries(s.ptrs).filter(([, v]) => v === nodeId).map(([k]) => k);
+      if (matchingPtrs.length > 0 && containerId !== "mergedChain") {
+        const stack = document.createElement("div");
+        stack.className = "ptr-stack";
+        matchingPtrs.forEach(pName => {
+          const b = document.createElement("span");
+          b.className = "p-badge";
+          const col = PTR_COLORS[pName] || "#38bdf8";
+          b.style.color = col;
+          b.style.borderColor = col;
+          b.style.background = "rgba(15, 23, 42, 0.9)";
+          b.textContent = pName;
+          stack.appendChild(b);
+        });
+        wrap.appendChild(stack);
+      }
+
+      const box = document.createElement("div");
+      box.className = `node-card ${cardClass}`;
+      box.textContent = String(s.vals[nodeId]);
+      wrap.appendChild(box);
+      el.appendChild(wrap);
+    });
+    const arr = document.createElement("span");
+    arr.className = "arrow-sym";
+    arr.textContent = "->";
+    el.appendChild(arr);
+    const np = document.createElement("span");
+    np.className = "null-pill";
+    np.textContent = "None";
+    el.appendChild(np);
+  }
+
+  function render() {
+    const s = steps[idx];
+    stepCounter.textContent = `Step ${idx + 1} / ${steps.length}`;
+    btnPrev.disabled = idx === 0;
+    btnReset.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+
+    document.getElementById("lenPill").textContent = `n = ${s.vals.length}`;
+
+    [1, 2, 3].forEach(p => {
+      const tab = document.getElementById(`tab${p}`);
+      tab.className = "ptab" + (s.phase === p ? " active" : s.phase > p ? " done" : "");
+    });
+
+    const secBlock = document.getElementById("secondaryBlock");
+    const merBlock = document.getElementById("mergedBlock");
+
+    if (s.phase === 1) {
+      document.getElementById("primaryLabel").textContent = "Original List (head)";
+      renderChain("primaryChain", s.primaryList, s, "first-half");
+      secBlock.style.display = "none";
+      merBlock.style.display = "none";
+    } else if (s.phase === 2) {
+      document.getElementById("primaryLabel").textContent = "First Half (head)";
+      renderChain("primaryChain", s.primaryList, s, "first-half");
+      secBlock.style.display = "block";
+      document.getElementById("secondaryLabel").textContent = "Second Half (reversing in-place)";
+      renderChain("secondaryChain", s.secondaryList, s, "second-half");
+      merBlock.style.display = "none";
+    } else {
+      document.getElementById("primaryLabel").textContent = "Remaining First Half (first)";
+      renderChain("primaryChain", s.primaryList, s, "first-half");
+      secBlock.style.display = "block";
+      document.getElementById("secondaryLabel").textContent = "Remaining Reversed Second Half (second)";
+      renderChain("secondaryChain", s.secondaryList, s, "second-half");
+      merBlock.style.display = "block";
+      renderChain("mergedChain", s.mergedList, s, "merged");
+    }
+
+    const exp = document.getElementById("explainBox");
+    exp.className = "explain-box" + (s.tone === "done" ? " done" : "");
+    exp.textContent = s.explanation;
+
+    const fmt = (id) => (id === null || id === undefined ? "None" : `Node(${s.vals[id]})`);
+    const ptrKeys = Object.keys(s.ptrs);
+    const vars = ptrKeys.length
+      ? ptrKeys.map(k => ({ name: k, val: fmt(s.ptrs[k]) }))
+      : [{ name: "status", val: "early return (len <= 2)" }];
+    vars.push({
+      name: "head chain",
+      val: `[${(s.mergedList || s.primaryList).map(id => s.vals[id]).join(" -> ")}]`,
+      wide: true
+    });
+
+    const varsGrid = document.getElementById("varsGrid");
+    varsGrid.innerHTML = "";
+    vars.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "var-card" + (v.wide ? " wide" : "");
+      const n = document.createElement("div");
+      n.className = "var-name";
+      n.textContent = v.name;
+      const val = document.createElement("div");
+      val.className = "var-val";
+      val.textContent = v.val;
+      card.appendChild(n);
+      card.appendChild(val);
+      varsGrid.appendChild(card);
+    });
+
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; btnPlay.textContent = "Play"; } }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (idx >= steps.length - 1) idx = 0;
+    btnPlay.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx < steps.length - 1) { idx++; render(); } else { stopPlay(); }
+    }, Number(speedRange.value));
+  }
+  function loadPreset(pIdx) {
+    stopPlay();
+    steps = buildSteps(PRESETS[pIdx].vals);
+    idx = 0;
+    render();
+  }
+
+  presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+  btnReset.addEventListener("click", () => { stopPlay(); idx = 0; render(); });
+  btnPrev.addEventListener("click", () => { stopPlay(); if (idx > 0) { idx--; render(); } });
+  btnNext.addEventListener("click", () => { stopPlay(); if (idx < steps.length - 1) { idx++; render(); } });
+  btnPlay.addEventListener("click", togglePlay);
+  speedRange.addEventListener("input", () => {
+    speedLabel.textContent = `${speedRange.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  loadPreset(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>287. Find the Duplicate Number — Visualization</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --sky: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+    header.card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .title-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    h1 { font-size: 1.25rem; font-weight: 700; }
+    .badge { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid; }
+    .badge-medium { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
+    .complexity-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill { font-family: var(--mono); font-size: 0.78rem; padding: 4px 10px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--text-dim); }
+    .pill strong { color: var(--text); }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .presets, .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .label-sm { font-size: 0.78rem; color: var(--text-dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    button {
+      background: var(--surface-alt); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; font-weight: 500; cursor: pointer;
+      transition: all 0.15s ease; font-family: var(--sans);
+    }
+    button:hover:not(:disabled) { border-color: var(--sky); color: var(--sky); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.active { background: rgba(56, 189, 248, 0.16); border-color: var(--sky); color: var(--sky); }
+    button.primary { background: rgba(16, 185, 129, 0.16); border-color: var(--emerald); color: var(--emerald); }
+    .speed-wrap { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-dim); }
+    input[type="range"] { accent-color: var(--sky); cursor: pointer; width: 90px; }
+    .step-counter { font-family: var(--mono); font-size: 0.82rem; background: var(--surface-alt); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; min-width: 96px; text-align: center; }
+
+    .main-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+    .left-col, .right-col { display: flex; flex-direction: column; gap: 16px; }
+    .section-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.76rem; color: var(--text-dim); text-transform: none; letter-spacing: 0; font-weight: 500; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .graph-wrap {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    svg { width: 100%; height: auto; display: block; min-height: 230px; }
+    .cells-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cell {
+      min-width: 66px; flex: 1; max-width: 96px;
+      background: var(--surface-alt); border: 2px solid var(--border); border-radius: 10px;
+      padding: 8px 6px; text-align: center; transition: all 0.2s ease;
+    }
+    .cell-idx { font-family: var(--mono); font-size: 0.7rem; color: var(--text-muted); }
+    .cell-val { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; margin: 2px 0; }
+    .cell-arrow { font-family: var(--mono); font-size: 0.68rem; color: var(--text-dim); }
+    .cell-ptrs { margin-top: 5px; display: flex; gap: 3px; justify-content: center; flex-wrap: wrap; min-height: 18px; }
+    .ptr { font-family: var(--mono); font-size: 0.65rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+    .ptr-slow { background: rgba(56, 189, 248, 0.22); color: var(--sky); border: 1px solid rgba(56, 189, 248, 0.5); }
+    .ptr-fast { background: rgba(244, 63, 94, 0.22); color: var(--rose); border: 1px solid rgba(244, 63, 94, 0.5); }
+    .ptr-entry { background: rgba(16, 185, 129, 0.22); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.5); }
+
+    .phase-banner {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      background: rgba(129, 140, 248, 0.15);
+      color: var(--indigo);
+      border: 1px solid rgba(129, 140, 248, 0.35);
+    }
+    .explanation-box { background: var(--surface-alt); border-left: 3px solid var(--sky); border-radius: 8px; padding: 12px 14px; font-size: 0.92rem; }
+    .var-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+    .var-item { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .var-item.changed { border-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+    .var-name { font-family: var(--mono); font-size: 0.74rem; color: var(--text-dim); }
+    .var-val { font-family: var(--mono); font-size: 0.92rem; font-weight: 600; margin-top: 2px; word-break: break-word; }
+
+    .code-panel { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 0; font-family: var(--mono); font-size: 0.78rem; overflow-x: auto; }
+    .code-line { display: flex; padding: 2px 12px; white-space: pre; border-left: 3px solid transparent; }
+    .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+    .ln { color: var(--text-muted); width: 26px; flex-shrink: 0; user-select: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div class="title-group">
+        <h1>287. Find the Duplicate Number</h1>
+        <span class="badge badge-medium">Medium</span>
+      </div>
+      <div class="complexity-group">
+        <span class="pill">Time: <strong>O(n)</strong></span>
+        <span class="pill">Space: <strong>O(1)</strong></span>
+      </div>
+    </header>
+
+    <section class="card toolbar">
+      <div class="presets">
+        <span class="label-sm">Preset:</span>
+        <div id="presetBtns" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+      </div>
+      <div class="controls">
+        <button id="btnReset">Reset</button>
+        <button id="btnPrev">Prev</button>
+        <button id="btnPlay" class="primary">Play</button>
+        <button id="btnNext">Next</button>
+        <div class="speed-wrap">
+          <span>Speed</span>
+          <input id="speedSlider" type="range" min="150" max="1600" step="50" value="800" />
+        </div>
+        <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div class="left-col">
+        <section class="card">
+          <div class="section-title">
+            <span>Index-Jump Graph (i → nums[i]) &amp; Floyd's Pointers</span>
+            <div class="legend">
+              <span class="legend-item"><span class="dot" style="background:var(--sky)"></span>slow</span>
+              <span class="legend-item"><span class="dot" style="background:var(--rose)"></span>fast</span>
+              <span class="legend-item"><span class="dot" style="background:var(--emerald)"></span>entry</span>
+            </div>
+          </div>
+          <div id="phaseBanner" class="phase-banner">Init</div>
+          <div class="graph-wrap">
+            <svg id="graphSvg" viewBox="0 0 680 250"></svg>
+          </div>
+          <div class="cells-row" id="arrayRow"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">Step Explanation</div>
+          <div id="explanation" class="explanation-box"></div>
+        </section>
+      </div>
+
+      <div class="right-col">
+        <section class="card">
+          <div class="section-title">Live Variables</div>
+          <div id="varInspector" class="var-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-title">Python Solution</div>
+          <div id="codePanel" class="code-panel"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CODE_LINES = [
+      "class Solution:",
+      "    def findDuplicate(self, nums: list[int]) -> int:",
+      "        slow = nums[0]",
+      "        fast = nums[nums[0]]",
+      "",
+      "        # Phase 1: Detect intersection point inside the cycle",
+      "        while slow != fast:",
+      "            slow = nums[slow]",
+      "            fast = nums[nums[fast]]",
+      "",
+      "        # Phase 2: Locate the entrance to the cycle (the duplicate number)",
+      "        entry = 0",
+      "        while entry != slow:",
+      "            entry = nums[entry]",
+      "            slow = nums[slow]",
+      "",
+      "        return entry"
+    ];
+
+    const PRESETS = [
+      { name: "Example 1: [1, 3, 4, 2, 2]", nums: [1, 3, 4, 2, 2] },
+      { name: "Example 2: [3, 1, 3, 4, 2]", nums: [3, 1, 3, 4, 2] },
+      { name: "Edge: All Same [3, 3, 3, 3, 3]", nums: [3, 3, 3, 3, 3] }
+    ];
+
+    function buildSteps(nums) {
+      const steps = [];
+      let slow = nums[0];
+      let fast = nums[nums[0]];
+      let entry = null;
+
+      const snap = (opts) => {
+        steps.push({
+          nums: [...nums],
+          slow,
+          fast,
+          entry,
+          phase: opts.phase,
+          activeLines: opts.activeLines,
+          changedVars: opts.changedVars || [],
+          explanation: opts.explanation,
+          found: Boolean(opts.found)
+        });
+      };
+
+      snap({
+        phase: "Init",
+        activeLines: [3, 4],
+        changedVars: ["slow", "fast"],
+        explanation: `Start at index 0: slow = nums[0] = ${slow}, fast = nums[nums[0]] = nums[${nums[0]}] = ${fast}.`
+      });
+
+      if (slow === fast) {
+        snap({
+          phase: "Phase 1: Cycle Intersection",
+          activeLines: [7],
+          changedVars: [],
+          explanation: `slow == fast (${slow}) immediately! Phase 1 loop condition (slow != fast) is false, so intersection is already at ${slow}.`
+        });
+      }
+
+      while (slow !== fast) {
+        const prevSlow = slow;
+        const prevFast = fast;
+        const fastMid = nums[fast];
+        slow = nums[slow];
+        fast = nums[fastMid];
+        snap({
+          phase: "Phase 1: Cycle Intersection",
+          activeLines: [7, 8, 9],
+          changedVars: ["slow", "fast"],
+          explanation: `slow moves 1 step: nums[${prevSlow}] → ${slow}. fast moves 2 steps: nums[${prevFast}] = ${fastMid} → nums[${fastMid}] = ${fast}.${slow === fast ? ` They meet at node ${slow}!` : ""}`
+        });
+      }
+
+      entry = 0;
+      snap({
+        phase: "Phase 2: Find Cycle Entrance",
+        activeLines: [12],
+        changedVars: ["entry"],
+        explanation: `Initialize entry = 0 while slow stays at the intersection (${slow}). Both will advance 1 step at a time until entry == slow.`
+      });
+
+      while (entry !== slow) {
+        const prevEntry = entry;
+        const prevSlow = slow;
+        entry = nums[entry];
+        slow = nums[slow];
+        snap({
+          phase: "Phase 2: Find Cycle Entrance",
+          activeLines: [13, 14, 15],
+          changedVars: ["entry", "slow"],
+          explanation: `Advance both 1 step: entry = nums[${prevEntry}] → ${entry}, slow = nums[${prevSlow}] → ${slow}.${entry === slow ? ` entry == slow (${entry})! Cycle entrance found.` : ""}`
+        });
+      }
+
+      snap({
+        phase: "Complete",
+        activeLines: [17],
+        changedVars: [],
+        found: true,
+        explanation: `Return entry = ${entry}. Two distinct indices point to ${entry}, making it the cycle entrance and the duplicate number.`
+      });
+
+      return steps;
+    }
+
+    function computeGraphLayout(nums) {
+      const n = nums.length;
+      const visited = new Map();
+      const path = [];
+      let cur = 0;
+      while (!visited.has(cur)) {
+        visited.set(cur, path.length);
+        path.push(cur);
+        cur = nums[cur];
+      }
+      const cycleStartIdx = visited.get(cur);
+      const tailNodes = path.slice(0, cycleStartIdx);
+      const cycleNodes = path.slice(cycleStartIdx);
+      const unreachable = [];
+      for (let i = 0; i < n; i++) {
+        if (!visited.has(i)) unreachable.push(i);
+      }
+
+      const pos = {};
+      const cy = 115;
+      const radius = cycleNodes.length === 1 ? 0 : Math.min(72, 24 + cycleNodes.length * 10);
+      const cx = unreachable.length > 0 ? 440 : 470;
+
+      // Place cycle entrance at leftmost point (angle = PI)
+      if (cycleNodes.length === 1) {
+        pos[cycleNodes[0]] = { x: cx, y: cy };
+      } else {
+        cycleNodes.forEach((node, idx) => {
+          const angle = Math.PI + (2 * Math.PI * idx) / cycleNodes.length;
+          pos[node] = {
+            x: cx + radius * Math.cos(angle),
+            y: cy + radius * Math.sin(angle)
+          };
+        });
+      }
+
+      const entryPos = pos[cycleNodes[0]];
+      const tailStartX = 70;
+      const tailEndX = entryPos.x - 85;
+      tailNodes.forEach((node, idx) => {
+        const t = tailNodes.length === 1 ? 0 : idx / Math.max(1, tailNodes.length - 1);
+        const x = tailNodes.length === 1 ? Math.max(70, tailEndX) : tailStartX + t * Math.max(60, tailEndX - tailStartX);
+        pos[node] = { x, y: cy };
+      });
+
+      unreachable.forEach((node, idx) => {
+        pos[node] = { x: 80 + idx * 75, y: 215 };
+      });
+
+      return { pos, cycleStartNode: cycleNodes[0], unreachable };
+    }
+
+    let currentPresetIdx = 0;
+    let steps = [];
+    let stepIdx = 0;
+    let timer = null;
+
+    const presetBtns = document.getElementById("presetBtns");
+    const graphSvg = document.getElementById("graphSvg");
+    const arrayRow = document.getElementById("arrayRow");
+    const phaseBanner = document.getElementById("phaseBanner");
+    const explanationEl = document.getElementById("explanation");
+    const varInspectorEl = document.getElementById("varInspector");
+    const codePanelEl = document.getElementById("codePanel");
+    const stepCounterEl = document.getElementById("stepCounter");
+    const btnReset = document.getElementById("btnReset");
+    const btnPrev = document.getElementById("btnPrev");
+    const btnPlay = document.getElementById("btnPlay");
+    const btnNext = document.getElementById("btnNext");
+    const speedSlider = document.getElementById("speedSlider");
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderGraph(s) {
+      const { pos, cycleStartNode } = computeGraphLayout(s.nums);
+      const r = 20;
+      let svg = `
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+          </marker>
+          <marker id="arrow-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+          </marker>
+        </defs>
+      `;
+
+      // Draw edges i -> nums[i]
+      s.nums.forEach((to, from) => {
+        const p1 = pos[from];
+        const p2 = pos[to];
+        const isEntryTarget = s.found && to === s.entry;
+        const stroke = isEntryTarget ? "#10b981" : "#475569";
+        const marker = isEntryTarget ? "url(#arrow-hi)" : "url(#arrow)";
+
+        if (from === to) {
+          svg += `<path d="M ${p1.x - 10} ${p1.y - r} C ${p1.x - 28} ${p1.y - 62}, ${p1.x + 28} ${p1.y - 62}, ${p1.x + 10} ${p1.y - r - 2}" fill="none" stroke="${stroke}" stroke-width="2" marker-end="${marker}" />`;
+        } else {
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const ux = dx / dist;
+          const uy = dy / dist;
+          const sx = p1.x + ux * r;
+          const sy = p1.y + uy * r;
+          const ex = p2.x - ux * (r + 3);
+          const ey = p2.y - uy * (r + 3);
+          // Slight curve if reciprocal or unreachable
+          const mx = (sx + ex) / 2 - uy * 12;
+          const my = (sy + ey) / 2 + ux * 12;
+          svg += `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="2" marker-end="${marker}" />`;
+        }
+      });
+
+      // Draw nodes
+      s.nums.forEach((_, idx) => {
+        const p = pos[idx];
+        const isSlow = s.slow === idx;
+        const isFast = s.fast === idx;
+        const isEntry = s.entry === idx;
+        let fill = "#1e293b";
+        let stroke = idx === cycleStartNode ? "#818cf8" : "#475569";
+        let sw = idx === cycleStartNode ? 2.5 : 2;
+        if (s.found && isEntry) { fill = "rgba(16,185,129,0.22)"; stroke = "#10b981"; sw = 3; }
+        else if (isSlow && isFast) { stroke = "#f59e0b"; sw = 3; }
+        else if (isEntry) { stroke = "#10b981"; sw = 3; }
+        else if (isSlow) { stroke = "#38bdf8"; sw = 3; }
+        else if (isFast) { stroke = "#f43f5e"; sw = 3; }
+
+        svg += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+        svg += `<text x="${p.x}" y="${p.y + 5}" text-anchor="middle" fill="#f1f5f9" font-family="ui-monospace, monospace" font-size="14" font-weight="700">${idx}</text>`;
+
+        const tags = [];
+        if (isSlow) tags.push({ label: "S", color: "#38bdf8" });
+        if (isFast) tags.push({ label: "F", color: "#f43f5e" });
+        if (isEntry) tags.push({ label: "E", color: "#10b981" });
+        tags.forEach((t, ti) => {
+          const bx = p.x - ((tags.length - 1) * 11) + ti * 22;
+          const by = p.y - r - 12;
+          svg += `<rect x="${bx - 9}" y="${by - 9}" width="18" height="16" rx="4" fill="${t.color}" />`;
+          svg += `<text x="${bx}" y="${by + 3}" text-anchor="middle" fill="#0f172a" font-family="ui-monospace, monospace" font-size="10" font-weight="800">${t.label}</text>`;
+        });
+      });
+
+      graphSvg.innerHTML = svg;
+    }
+
+    function render() {
+      const s = steps[stepIdx];
+      stepCounterEl.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+      btnPrev.disabled = stepIdx === 0;
+      btnNext.disabled = stepIdx === steps.length - 1;
+      phaseBanner.textContent = s.phase;
+
+      renderGraph(s);
+
+      arrayRow.innerHTML = s.nums.map((val, idx) => {
+        const ptrs = [];
+        if (s.slow === idx) ptrs.push(`<span class="ptr ptr-slow">slow</span>`);
+        if (s.fast === idx) ptrs.push(`<span class="ptr ptr-fast">fast</span>`);
+        if (s.entry === idx) ptrs.push(`<span class="ptr ptr-entry">entry</span>`);
+        let border = "var(--border)";
+        if (s.found && s.entry === idx) border = "var(--emerald)";
+        else if (s.slow === idx && s.fast === idx) border = "var(--amber)";
+        else if (s.entry === idx) border = "var(--emerald)";
+        else if (s.slow === idx) border = "var(--sky)";
+        else if (s.fast === idx) border = "var(--rose)";
+
+        return `
+          <div class="cell" style="border-color:${border}">
+            <div class="cell-idx">idx ${idx}</div>
+            <div class="cell-val">${val}</div>
+            <div class="cell-arrow">${idx} → ${val}</div>
+            <div class="cell-ptrs">${ptrs.join("")}</div>
+          </div>
+        `;
+      }).join("");
+
+      explanationEl.textContent = s.explanation;
+
+      const vars = [
+        { name: "slow", val: s.slow },
+        { name: "fast", val: s.fast },
+        { name: "entry", val: s.entry === null ? "None" : s.entry },
+        { name: "nums[slow]", val: s.nums[s.slow] },
+        { name: "nums[fast]", val: s.nums[s.fast] }
+      ];
+      varInspectorEl.innerHTML = vars.map(v => `
+        <div class="var-item ${s.changedVars.includes(v.name) ? "changed" : ""}">
+          <div class="var-name">${v.name}</div>
+          <div class="var-val">${escapeHtml(v.val)}</div>
+        </div>
+      `).join("");
+
+      codePanelEl.innerHTML = CODE_LINES.map((line, idx) => {
+        const ln = idx + 1;
+        return `<div class="code-line ${s.activeLines.includes(ln) ? "active" : ""}"><span class="ln">${ln}</span><span>${escapeHtml(line)}</span></div>`;
+      }).join("");
+    }
+
+    function stopPlay() {
+      if (timer) { clearInterval(timer); timer = null; }
+      btnPlay.textContent = "Play";
+    }
+
+    function togglePlay() {
+      if (timer) { stopPlay(); return; }
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      btnPlay.textContent = "Pause";
+      const delay = 1750 - Number(speedSlider.value);
+      timer = setInterval(() => {
+        if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+        else stopPlay();
+      }, delay);
+    }
+
+    function loadPreset(idx) {
+      stopPlay();
+      currentPresetIdx = idx;
+      steps = buildSteps(PRESETS[idx].nums);
+      stepIdx = 0;
+      Array.from(presetBtns.children).forEach((b, i) => b.classList.toggle("active", i === idx));
+      render();
+    }
+
+    PRESETS.forEach((p, idx) => {
+      const btn = document.createElement("button");
+      btn.textContent = p.name;
+      btn.addEventListener("click", () => loadPreset(idx));
+      presetBtns.appendChild(btn);
+    });
+
+    btnReset.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+    btnPrev.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+    btnNext.addEventListener("click", () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } });
+    btnPlay.addEventListener("click", togglePlay);
+    speedSlider.addEventListener("input", () => { if (timer) { stopPlay(); togglePlay(); } });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      if (e.key === "ArrowLeft") btnPrev.click();
+      else if (e.key === "ArrowRight") btnNext.click();
+      else if (e.key === " ") { e.preventDefault(); btnPlay.click(); }
+      else if (e.key.toLowerCase() === "r") btnReset.click();
+    });
+
+    loadPreset(0);
+  </script>
+</body>
+</html>

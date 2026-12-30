@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>38. Count and Say — LeetCode Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card-alt: #0b1220; --border: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --amber: #f59e0b;
+    --green: #22c55e; --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.35rem; font-weight: 700; color: #f8fafc; }
+  .badge { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-medium { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .complexity { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+  .complexity span strong { color: var(--accent); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; }
+  select:hover, button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #e0f2fe; font-weight: 600; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); min-width: 95px; text-align: right; }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+  .main-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+
+  .stage-box {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 16px;
+    display: flex; flex-direction: column; gap: 16px; min-height: 310px;
+  }
+  .chars-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .char-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .char-ptr { min-height: 18px; font-family: var(--mono); font-size: 0.72rem; font-weight: 700; color: var(--amber); }
+  .char-tile {
+    width: 42px; height: 46px; border-radius: 8px; border: 2px solid var(--border); background: #0f172a;
+    display: grid; place-items: center; font-family: var(--mono); font-size: 1.1rem; font-weight: 700;
+  }
+  .char-tile.active { border-color: var(--amber); background: #451a03; color: #fef3c7; }
+  .char-tile.in-run { border-color: var(--accent); background: #082f49; color: #e0f2fe; }
+  .char-tile.done-run { border-color: #475569; color: #94a3b8; }
+
+  .parts-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .part-pill {
+    font-family: var(--mono); font-size: 0.9rem; font-weight: 700; padding: 5px 10px; border-radius: 6px;
+    background: rgba(34, 197, 94, 0.16); border: 1px solid rgba(34, 197, 94, 0.5); color: #86efac;
+  }
+  .part-pill .cnt { color: #fde68a; }
+
+  .history-list { display: flex; flex-direction: column; gap: 6px; }
+  .hist-item {
+    display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 0.82rem;
+    padding: 6px 10px; border-radius: 6px; background: rgba(30, 41, 59, 0.5); border: 1px solid var(--border);
+  }
+  .hist-item.curr { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); color: #e0f2fe; }
+
+  .inspector-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .var-box { background: var(--card-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); }
+  .var-name { font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-size: 0.9rem; color: #f8fafc; font-weight: 600; margin-top: 2px; word-break: break-all; }
+
+  .explanation {
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 8px; padding: 12px; font-size: 0.9rem; color: #e0f2fe; margin-bottom: 12px; min-height: 64px;
+  }
+  .code-panel { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 0; font-family: var(--mono); font-size: 0.75rem; overflow-x: auto; }
+  .code-line { display: flex; padding: 2px 12px; white-space: pre; color: #cbd5e1; }
+  .code-line.active { background: rgba(245, 158, 11, 0.18); border-left: 3px solid var(--amber); padding-left: 9px; color: #fef3c7; }
+  .ln { color: #64748b; width: 26px; flex-shrink: 0; user-select: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>38. Count and Say</h1>
+      <span class="badge badge-medium">Medium</span>
+    </div>
+    <div class="complexity">
+      <span>Time: <strong>O(n * L)</strong></span>
+      <span>Space: <strong>O(L) aux</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect">
+        <option value="0">Example 1: n = 4 ("1211")</option>
+        <option value="1">Longer RLE: n = 6 ("312211")</option>
+        <option value="2">Example 2 (Edge Base): n = 1 ("1")</option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="resetBtn">Reset</button>
+      <button id="prevBtn">Prev</button>
+      <button id="playBtn" class="primary">Play</button>
+      <button id="nextBtn">Next</button>
+    </div>
+    <div class="group">
+      <label for="speedSlider">Speed</label>
+      <input id="speedSlider" type="range" min="150" max="1500" step="50" value="650">
+      <span id="speedLabel" class="step-counter" style="min-width:56px;text-align:left;color:var(--muted);">650ms</span>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="section-title">Iterative Run-Length Encoding (RLE)</div>
+      <div class="stage-box">
+        <div>
+          <div class="section-title" style="margin-bottom:6px;">Active String <code>current</code> (Term <span id="termNum">1</span> of <span id="termTotal">4</span>)</div>
+          <div class="chars-row" id="charsRow"></div>
+        </div>
+
+        <div>
+          <div class="section-title" style="margin-bottom:6px;">Emitted RLE Chunks (<code>nextParts</code>)</div>
+          <div class="parts-row" id="partsRow"></div>
+        </div>
+
+        <div>
+          <div class="section-title" style="margin-bottom:6px;">Sequence Progression</div>
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Live State Inspector</div>
+      <div class="inspector-grid">
+        <div class="var-box"><div class="var-name">n / term</div><div class="var-val" id="vNTerm">4 / 1</div></div>
+        <div class="var-box"><div class="var-name">count</div><div class="var-val" id="vCount">1</div></div>
+        <div class="var-box"><div class="var-name">i</div><div class="var-val" id="vI">—</div></div>
+        <div class="var-box"><div class="var-name">current</div><div class="var-val" id="vCurrent">"1"</div></div>
+      </div>
+      <div class="var-box" style="margin-bottom:12px;">
+        <div class="var-name">nextParts</div>
+        <div class="var-val" id="vNextParts">[]</div>
+      </div>
+
+      <div class="section-title" style="margin-bottom:4px;">Step Explanation</div>
+      <div class="explanation" id="explanationBox"></div>
+
+      <div class="section-title" style="margin-bottom:4px;">Python Solution</div>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const CODE_LINES = [
+    "class Solution:",
+    "    def countAndSay(self, n: int) -> str:",
+    "        current = \"1\"",
+    "        for _ in range(n - 1):",
+    "            nextParts: list[str] = []",
+    "            count = 1",
+    "            for i in range(1, len(current)):",
+    "                if current[i] == current[i - 1]:",
+    "                    count += 1",
+    "                else:",
+    "                    nextParts.append(f\"{count}{current[i - 1]}\")",
+    "                    count = 1",
+    "            nextParts.append(f\"{count}{current[-1]}\")",
+    "            current = \"\".join(nextParts)",
+    "        return current"
+  ];
+
+  const PRESETS = [4, 6, 1];
+
+  function buildSimulation(n) {
+    let current = "1";
+    const history = [{ term: 1, val: "1" }];
+    const steps = [];
+
+    function snap(opts) {
+      steps.push({
+        n,
+        term: opts.term,
+        current,
+        nextParts: opts.nextParts.slice(),
+        count: opts.count,
+        i: opts.i ?? null,
+        runStart: opts.runStart ?? 0,
+        history: history.map(h => ({ ...h })),
+        activeLine: opts.activeLine,
+        explanation: opts.explanation
+      });
+    }
+
+    snap({
+      term: 1, nextParts: [], count: 1, i: null, runStart: 0, activeLine: 3,
+      explanation: `Initialize base case current = "1" (term 1). Need ${n - 1} RLE iteration(s).`
+    });
+
+    for (let iter = 0; iter < n - 1; iter++) {
+      const term = iter + 1;
+      const nextParts = [];
+      let count = 1;
+      let runStart = 0;
+
+      snap({
+        term, nextParts, count, i: null, runStart, activeLine: 6,
+        explanation: `Iteration ${iter + 1} (term ${term} -> ${term + 1}): initialize nextParts = [], count = 1 starting at index 0 ('${current[0]}').`
+      });
+
+      for (let i = 1; i < current.length; i++) {
+        if (current[i] === current[i - 1]) {
+          count += 1;
+          snap({
+            term, nextParts, count, i, runStart, activeLine: 9,
+            explanation: `i = ${i}: current[${i}] ('${current[i]}') == current[${i - 1}] ('${current[i - 1]}'). Increment count -> ${count}.`
+          });
+        } else {
+          const chunk = `${count}${current[i - 1]}`;
+          nextParts.push(chunk);
+          snap({
+            term, nextParts, count, i, runStart, activeLine: 11,
+            explanation: `i = ${i}: '${current[i]}' != '${current[i - 1]}'. Emit run "${chunk}" to nextParts and reset count = 1.`
+          });
+          count = 1;
+          runStart = i;
+        }
+      }
+
+      const lastChunk = `${count}${current[current.length - 1]}`;
+      nextParts.push(lastChunk);
+      snap({
+        term, nextParts, count, i: current.length - 1, runStart, activeLine: 13,
+        explanation: `Flush final run: append "${lastChunk}" (${count}x '${current[current.length - 1]}') to nextParts.`
+      });
+
+      current = nextParts.join("");
+      history.push({ term: term + 1, val: current });
+      snap({
+        term: term + 1, nextParts, count, i: null, runStart: 0, activeLine: 14,
+        explanation: `Join nextParts -> current = "${current}" (term ${term + 1}).`
+      });
+    }
+
+    snap({
+      term: n, nextParts: [], count: 1, i: null, runStart: 0, activeLine: 15,
+      explanation: `Done! Return current = "${current}".`
+    });
+
+    return { steps };
+  }
+
+  let sim = buildSimulation(PRESETS[0]);
+  let stepIdx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const resetBtn = document.getElementById("resetBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const playBtn = document.getElementById("playBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const speedSlider = document.getElementById("speedSlider");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+  const termNum = document.getElementById("termNum");
+  const termTotal = document.getElementById("termTotal");
+  const charsRow = document.getElementById("charsRow");
+  const partsRow = document.getElementById("partsRow");
+  const historyList = document.getElementById("historyList");
+  const vNTerm = document.getElementById("vNTerm");
+  const vCount = document.getElementById("vCount");
+  const vI = document.getElementById("vI");
+  const vCurrent = document.getElementById("vCurrent");
+  const vNextParts = document.getElementById("vNextParts");
+  const explanationBox = document.getElementById("explanationBox");
+  const codePanel = document.getElementById("codePanel");
+
+  function renderCode(activeLine) {
+    codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      const cls = ln === activeLine ? "code-line active" : "code-line";
+      const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `<div class="${cls}"><span class="ln">${ln}</span><span>${escaped || " "}</span></div>`;
+    }).join("");
+  }
+
+  function render() {
+    const s = sim.steps[stepIdx];
+    stepCounter.textContent = `Step ${stepIdx + 1} / ${sim.steps.length}`;
+    prevBtn.disabled = stepIdx === 0;
+    nextBtn.disabled = stepIdx === sim.steps.length - 1;
+
+    termNum.textContent = s.term;
+    termTotal.textContent = s.n;
+    vNTerm.textContent = `${s.n} / ${s.term}`;
+    vCount.textContent = s.count;
+    vI.textContent = s.i === null ? "—" : s.i;
+    vCurrent.textContent = `"${s.current}"`;
+    vNextParts.textContent = `[${s.nextParts.map(p => `"${p}"`).join(", ")}]`;
+
+    charsRow.innerHTML = s.current.split("").map((ch, idx) => {
+      let cls = "char-tile";
+      if (idx === s.i) cls += " active";
+      else if (idx >= s.runStart && (s.i === null || idx <= s.i)) cls += " in-run";
+      else if (idx < s.runStart) cls += " done-run";
+      return `
+        <div class="char-col">
+          <div class="char-ptr">${idx === s.i ? "i" : ""}</div>
+          <div class="${cls}">${ch}</div>
+          <div style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);">[${idx}]</div>
+        </div>
+      `;
+    }).join("");
+
+    if (s.nextParts.length === 0) {
+      partsRow.innerHTML = `<span style="color:var(--muted);font-family:var(--mono);font-size:0.84rem;">[] (none emitted yet)</span>`;
+    } else {
+      partsRow.innerHTML = s.nextParts.map(p =>
+        `<span class="part-pill"><span class="cnt">${p.slice(0, -1)}</span>${p.slice(-1)}</span>`
+      ).join("");
+    }
+
+    historyList.innerHTML = s.history.map((h, idx) =>
+      `<div class="hist-item ${idx === s.history.length - 1 ? "curr" : ""}">
+        <span style="color:var(--muted);min-width:62px;">term ${h.term}:</span>
+        <strong>"${h.val}"</strong>
+      </div>`
+    ).join("");
+
+    explanationBox.textContent = s.explanation;
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; playBtn.textContent = "Play"; }
+  }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (stepIdx >= sim.steps.length - 1) stepIdx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); }
+      else stopPlay();
+    }, Number(speedSlider.value));
+  }
+
+  presetSelect.addEventListener("change", () => {
+    stopPlay();
+    sim = buildSimulation(PRESETS[Number(presetSelect.value)]);
+    stepIdx = 0;
+    render();
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+  prevBtn.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+  nextBtn.addEventListener("click", () => { stopPlay(); if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); } });
+  playBtn.addEventListener("click", togglePlay);
+  speedSlider.addEventListener("input", () => {
+    speedLabel.textContent = `${speedSlider.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  window.__SIM_CHECK__ = () => PRESETS.map(p => buildSimulation(p).steps.length);
+  render();
+})();
+</script>
+</body>
+</html>

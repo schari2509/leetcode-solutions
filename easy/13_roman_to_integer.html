@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>13. Roman to Integer — Algorithm Visualizer</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-2: #162032;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --active: #38bdf8;
+    --matched: #34d399;
+    --popped: #fb7185;
+    --warn: #fbbf24;
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.5;
+    padding: 20px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+  }
+  header.header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+  .badge {
+    font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .badge-easy { background: rgba(52, 211, 153, 0.15); color: var(--matched); border: 1px solid rgba(52, 211, 153, 0.4); }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: var(--mono); font-size: 0.78rem; color: var(--muted);
+    background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 8px;
+  }
+  .pill strong { color: var(--text); font-weight: 600; }
+
+  .controls-bar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .preset-group, .btn-group, .speed-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .label-sm { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  button {
+    font-family: var(--sans); font-size: 0.84rem; font-weight: 600;
+    color: var(--text); background: var(--bg); border: 1px solid var(--border);
+    padding: 7px 13px; border-radius: 8px; cursor: pointer; transition: all 0.15s ease;
+  }
+  button:hover:not(:disabled) { border-color: var(--active); color: var(--active); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.16); border-color: var(--active); color: var(--active); }
+  button.preset-btn.active { background: rgba(167, 139, 250, 0.18); border-color: var(--purple); color: var(--purple); }
+  input[type="range"] { accent-color: var(--active); cursor: pointer; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); min-width: 92px; text-align: right; }
+
+  .main-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .section-title {
+    font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted); font-weight: 700; margin: 0 0 12px 0;
+  }
+
+  .tape-wrap { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 0 8px; min-height: 98px; align-items: flex-start; }
+  .char-cell {
+    width: 58px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; padding: 8px 4px; position: relative;
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .char-cell .idx { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); }
+  .char-cell .ch { font-family: var(--mono); font-size: 1.35rem; font-weight: 700; margin: 2px 0; }
+  .char-cell .val { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+  .char-cell.visited { border-color: #475569; opacity: 0.72; }
+  .char-cell.visited .val { color: var(--matched); }
+  .char-cell.active-add {
+    border-color: var(--active); background: rgba(56, 189, 248, 0.14);
+    transform: translateY(-4px); box-shadow: 0 6px 18px rgba(56, 189, 248, 0.18);
+  }
+  .char-cell.active-add .val { color: var(--active); font-weight: 700; }
+  .char-cell.active-sub {
+    border-color: var(--popped); background: rgba(251, 113, 133, 0.14);
+    transform: translateY(-4px); box-shadow: 0 6px 18px rgba(251, 113, 133, 0.18);
+  }
+  .char-cell.active-sub .val { color: var(--popped); font-weight: 700; }
+  .char-cell.prev-ref { border-color: var(--warn); }
+  .ptr-tag {
+    position: absolute; top: -11px; font-family: var(--mono); font-size: 0.65rem; font-weight: 700;
+    padding: 1px 6px; border-radius: 999px; background: var(--active); color: #0f172a;
+  }
+  .ptr-tag.sub { background: var(--popped); }
+
+  .math-banner {
+    margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+    background: var(--bg); border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 0.9rem; display: flex; flex-wrap: wrap;
+    align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .math-op { color: var(--text); }
+  .math-op .hi-add { color: var(--matched); font-weight: 700; }
+  .math-op .hi-sub { color: var(--popped); font-weight: 700; }
+  .ans-box {
+    font-size: 1rem; font-weight: 700; color: var(--matched);
+    background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.35);
+    padding: 4px 12px; border-radius: 8px;
+  }
+
+  .alphabet-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 14px;
+  }
+  @media (max-width: 560px) { .alphabet-grid { grid-template-columns: repeat(4, 1fr); } }
+  .alpha-tile {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 4px; text-align: center; font-family: var(--mono);
+  }
+  .alpha-tile.hit { border-color: var(--active); background: rgba(56, 189, 248, 0.16); }
+  .alpha-tile .k { font-weight: 700; font-size: 0.95rem; }
+  .alpha-tile .v { font-size: 0.75rem; color: var(--muted); }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .var-item {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 0.84rem;
+  }
+  .var-name { color: var(--purple); }
+  .var-val { color: var(--text); font-weight: 700; }
+
+  .explain-box {
+    background: var(--card-2); border-left: 3px solid var(--active);
+    padding: 12px 14px; border-radius: 8px; font-size: 0.92rem; color: var(--text);
+    min-height: 62px;
+  }
+
+  .code-panel {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    overflow-x: auto; padding: 10px 0; font-family: var(--mono); font-size: 0.78rem;
+  }
+  .code-line {
+    display: flex; padding: 2px 12px; white-space: pre; border-left: 3px solid transparent;
+  }
+  .code-line.active {
+    background: rgba(56, 189, 248, 0.14); border-left-color: var(--active);
+  }
+  .ln { width: 28px; color: #64748b; user-select: none; flex-shrink: 0; }
+  .lc { color: #e2e8f0; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="card header">
+    <div class="title-wrap">
+      <h1>13. Roman to Integer</h1>
+      <span class="badge badge-easy">Easy</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(n)</strong> (O(1) bounded, n &le; 15)</span>
+      <span class="pill">Space: <strong>O(1)</strong> (7-symbol map)</span>
+    </div>
+  </header>
+
+  <section class="card controls-bar">
+    <div class="preset-group" id="presets"></div>
+    <div class="btn-group">
+      <button id="btn-reset" title="Reset (R)">Reset</button>
+      <button id="btn-prev" title="Previous (Left Arrow)">Prev</button>
+      <button id="btn-play" class="primary" title="Play/Pause (Space)">Play</button>
+      <button id="btn-next" title="Next (Right Arrow)">Next</button>
+    </div>
+    <div class="speed-group">
+      <span class="label-sm">Speed</span>
+      <input type="range" id="speed-slider" min="150" max="1500" step="50" value="750" />
+      <span class="step-counter" id="step-counter">Step 1 / 1</span>
+    </div>
+  </section>
+
+  <div class="main-grid">
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <section class="card">
+        <h2 class="section-title">Input String Tape &amp; Subtractive Rule</h2>
+        <div class="tape-wrap" id="tape"></div>
+        <div class="math-banner">
+          <div class="math-op" id="math-op">Ready to scan s left-to-right</div>
+          <div class="ans-box" id="ans-box">ans = 0</div>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--active)"></i>Additive (+ currVal)</span>
+          <span><i class="dot" style="background:var(--popped)"></i>Subtractive (currVal - 2 * prevVal)</span>
+          <span><i class="dot" style="background:var(--warn)"></i>prevVal reference</span>
+          <span><i class="dot" style="background:#475569"></i>Processed</span>
+        </div>
+        <h3 class="section-title" style="margin-top:16px; margin-bottom:6px;">alphabet Lookup Map</h3>
+        <div class="alphabet-grid" id="alphabet-grid"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Step Explanation</h2>
+        <div class="explain-box" id="explain-box"></div>
+      </section>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <section class="card">
+        <h2 class="section-title">Live State Inspector</h2>
+        <div class="vars-grid" id="vars-grid"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Python Implementation (13_roman_to_integer.py)</h2>
+        <div class="code-panel" id="code-panel"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const ALPHABET = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+
+  const CODE_LINES = [
+    "class Solution:",
+    "    def romanToInt(self, s: str) -> int:",
+    "        alphabet = {",
+    "            'I': 1, 'V': 5, 'X': 10, 'L': 50,",
+    "            'C': 100, 'D': 500, 'M': 1000,",
+    "        }",
+    "        prevVal = 0",
+    "        ans = 0",
+    "        for char in s:",
+    "            currVal = alphabet[char]",
+    "            if prevVal and prevVal < currVal:",
+    "                # Undo the previous addition and add (currVal - prevVal).",
+    "                ans += currVal - 2 * prevVal",
+    "            else:",
+    "                ans += currVal",
+    "            prevVal = currVal",
+    "        return ans"
+  ];
+
+  const PRESETS = [
+    { label: 'Example 1: "III"', s: 'III' },
+    { label: 'Example 3: "MCMXCIV"', s: 'MCMXCIV' },
+    { label: 'Edge Case: "I"', s: 'I' }
+  ];
+
+  function buildSteps(s) {
+    const steps = [];
+    let prevVal = 0;
+    let ans = 0;
+
+    steps.push({
+      s, activeIdx: -1, prevIdx: -1, char: null, currVal: null, prevVal, ans,
+      mode: 'init', activeLines: [7, 8],
+      mathText: `Initialize prevVal = 0, ans = 0`,
+      explain: `Initialize the 7-symbol alphabet dictionary, prevVal = 0, and ans = 0. We will scan "${s}" from left to right.`
+    });
+
+    for (let i = 0; i < s.length; i++) {
+      const char = s[i];
+      const currVal = ALPHABET[char];
+      const prevIdx = i > 0 ? i - 1 : -1;
+
+      steps.push({
+        s, activeIdx: i, prevIdx, char, currVal, prevVal, ans,
+        mode: 'lookup', activeLines: [9, 10, 11],
+        mathText: `char = '${char}' -> currVal = alphabet['${char}'] = ${currVal}; compare prevVal (${prevVal}) < currVal (${currVal})`,
+        explain: `Read s[${i}] = '${char}'. Lookup alphabet['${char}'] = ${currVal}. Check whether prevVal (${prevVal}) is non-zero and < currVal (${currVal}).`
+      });
+
+      if (prevVal && prevVal < currVal) {
+        const delta = currVal - 2 * prevVal;
+        const oldAns = ans;
+        ans += delta;
+        steps.push({
+          s, activeIdx: i, prevIdx, char, currVal, prevVal, ans,
+          mode: 'sub', activeLines: [12, 13],
+          mathText: `prevVal (${prevVal}) < currVal (${currVal}): ans = ${oldAns} + (${currVal} - 2*${prevVal}) = ${oldAns} + ${delta} = ${ans}`,
+          explain: `Subtractive pair '${s[i-1]}${char}' detected! '${s[i-1]}' (${prevVal}) was already added once, so add currVal - 2 * prevVal = ${currVal} - ${2 * prevVal} = ${delta}. ans becomes ${ans}.`
+        });
+      } else {
+        const oldAns = ans;
+        ans += currVal;
+        steps.push({
+          s, activeIdx: i, prevIdx, char, currVal, prevVal, ans,
+          mode: 'add', activeLines: [14, 15],
+          mathText: `Normal addition: ans = ${oldAns} + ${currVal} = ${ans}`,
+          explain: `${prevVal === 0 ? 'No previous value yet (prevVal = 0)' : `prevVal (${prevVal}) >= currVal (${currVal})`}, so add currVal (${currVal}) directly. ans becomes ${ans}.`
+        });
+      }
+
+      prevVal = currVal;
+      steps.push({
+        s, activeIdx: i, prevIdx: i, char, currVal, prevVal, ans,
+        mode: 'update-prev', activeLines: [16],
+        mathText: `Update prevVal = currVal = ${currVal}`,
+        explain: `Set prevVal = ${currVal} before advancing to the next character.`
+      });
+    }
+
+    steps.push({
+      s, activeIdx: -1, prevIdx: s.length - 1, char: null, currVal: null, prevVal, ans,
+      mode: 'done', activeLines: [17],
+      mathText: `Done! return ans = ${ans}`,
+      explain: `Finished scanning all ${s.length} character(s) of "${s}". Return ans = ${ans}.`
+    });
+
+    return steps;
+  }
+
+  let presetIdx = 1;
+  let steps = buildSteps(PRESETS[presetIdx].s);
+  let stepIdx = 0;
+  let timer = null;
+
+  const $presets = document.getElementById('presets');
+  const $tape = document.getElementById('tape');
+  const $mathOp = document.getElementById('math-op');
+  const $ansBox = document.getElementById('ans-box');
+  const $alphabetGrid = document.getElementById('alphabet-grid');
+  const $varsGrid = document.getElementById('vars-grid');
+  const $explainBox = document.getElementById('explain-box');
+  const $codePanel = document.getElementById('code-panel');
+  const $stepCounter = document.getElementById('step-counter');
+  const $btnReset = document.getElementById('btn-reset');
+  const $btnPrev = document.getElementById('btn-prev');
+  const $btnPlay = document.getElementById('btn-play');
+  const $btnNext = document.getElementById('btn-next');
+  const $speed = document.getElementById('speed-slider');
+
+  function esc(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function renderPresets() {
+    $presets.innerHTML = '<span class="label-sm">Preset</span>';
+    PRESETS.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.className = 'preset-btn' + (i === presetIdx ? ' active' : '');
+      b.textContent = p.label;
+      b.onclick = () => {
+        stopPlay();
+        presetIdx = i;
+        steps = buildSteps(PRESETS[presetIdx].s);
+        stepIdx = 0;
+        renderPresets();
+        render();
+      };
+      $presets.appendChild(b);
+    });
+  }
+
+  function render() {
+    const st = steps[stepIdx];
+
+    // Tape
+    $tape.innerHTML = '';
+    for (let i = 0; i < st.s.length; i++) {
+      const ch = st.s[i];
+      const cell = document.createElement('div');
+      let cls = 'char-cell';
+      if (i === st.activeIdx) {
+        cls += st.mode === 'sub' ? ' active-sub' : ' active-add';
+      } else if (i < st.activeIdx || st.mode === 'done') {
+        cls += ' visited';
+      }
+      if (i === st.prevIdx && i !== st.activeIdx && st.mode !== 'done') {
+        cls += ' prev-ref';
+      }
+      cell.className = cls;
+
+      let tag = '';
+      if (i === st.activeIdx) {
+        tag = `<span class="ptr-tag ${st.mode === 'sub' ? 'sub' : ''}">char</span>`;
+      } else if (i === st.prevIdx && st.mode !== 'done') {
+        tag = `<span class="ptr-tag" style="background:var(--warn)">prev</span>`;
+      }
+
+      cell.innerHTML = `
+        ${tag}
+        <span class="idx">[${i}]</span>
+        <span class="ch">${esc(ch)}</span>
+        <span class="val">${ALPHABET[ch]}</span>
+      `;
+      $tape.appendChild(cell);
+    }
+
+    // Math banner
+    if (st.mode === 'sub') {
+      $mathOp.innerHTML = `<span class="hi-sub">${esc(st.mathText)}</span>`;
+    } else if (st.mode === 'add' || st.mode === 'done') {
+      $mathOp.innerHTML = `<span class="hi-add">${esc(st.mathText)}</span>`;
+    } else {
+      $mathOp.textContent = st.mathText;
+    }
+    $ansBox.textContent = `ans = ${st.ans}`;
+
+    // Alphabet grid
+    $alphabetGrid.innerHTML = '';
+    Object.entries(ALPHABET).forEach(([k, v]) => {
+      const tile = document.createElement('div');
+      tile.className = 'alpha-tile' + (st.char === k ? ' hit' : '');
+      tile.innerHTML = `<div class="k">'${k}'</div><div class="v">${v}</div>`;
+      $alphabetGrid.appendChild(tile);
+    });
+
+    // Live vars
+    const vars = [
+      ['s', `"${st.s}"`],
+      ['char', st.char !== null ? `'${st.char}' (idx ${st.activeIdx})` : 'None'],
+      ['currVal', st.currVal !== null ? st.currVal : 'None'],
+      ['prevVal', st.prevVal],
+      ['ans', st.ans],
+      ['prevVal < currVal', st.currVal !== null ? String(Boolean(st.prevVal && st.prevVal < st.currVal)) : 'N/A']
+    ];
+    $varsGrid.innerHTML = vars.map(([k, v]) =>
+      `<div class="var-item"><span class="var-name">${esc(k)}</span><span class="var-val">${esc(v)}</span></div>`
+    ).join('');
+
+    // Explanation
+    $explainBox.textContent = st.explain;
+
+    // Code
+    $codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      const active = st.activeLines.includes(ln) ? ' active' : '';
+      return `<div class="code-line${active}"><span class="ln">${ln}</span><span class="lc">${esc(line)}</span></div>`;
+    }).join('');
+
+    // Controls
+    $stepCounter.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+    $btnReset.disabled = stepIdx === 0;
+    $btnPrev.disabled = stepIdx === 0;
+    $btnNext.disabled = stepIdx === steps.length - 1;
+    $btnPlay.textContent = timer ? 'Pause' : 'Play';
+  }
+
+  function stopPlay() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+      render();
+    }
+  }
+
+  function togglePlay() {
+    if (timer) {
+      stopPlay();
+    } else {
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      timer = setInterval(() => {
+        if (stepIdx < steps.length - 1) {
+          stepIdx++;
+          render();
+        } else {
+          stopPlay();
+        }
+      }, Number($speed.value));
+      render();
+    }
+  }
+
+  $btnReset.onclick = () => { stopPlay(); stepIdx = 0; render(); };
+  $btnPrev.onclick = () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } };
+  $btnNext.onclick = () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } };
+  $btnPlay.onclick = togglePlay;
+  $speed.oninput = () => { if (timer) { stopPlay(); togglePlay(); } };
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight') $btnNext.click();
+    else if (e.key === 'ArrowLeft') $btnPrev.click();
+    else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'r' || e.key === 'R') $btnReset.click();
+  });
+
+  renderPresets();
+  render();
+})();
+</script>
+</body>
+</html>

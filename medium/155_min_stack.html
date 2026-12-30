@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>155. Min Stack — Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --inset: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #f87171;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px;
+  }
+  .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title-row h1 { font-size: 1.35rem; font-weight: 700; }
+  .badge-med {
+    font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase;
+    background: rgba(251, 191, 36, 0.15); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; padding: 4px 10px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill strong { color: var(--sky); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    font-family: inherit; font-size: 0.85rem; background: var(--inset); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--sky); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--sky); color: var(--sky); font-weight: 600; }
+  input[type="range"] { accent-color: var(--sky); cursor: pointer; }
+  .step-counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem; padding: 6px 12px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border);
+  }
+
+  .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .section-title {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .stage-block {
+    background: var(--inset); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  }
+  .stage-block:last-child { margin-bottom: 0; }
+  .sub-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; color: var(--muted); margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .ops-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+  .op-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.76rem; padding: 5px 9px; border-radius: 7px;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+  }
+  .op-chip.done { border-color: rgba(52, 211, 153, 0.4); color: var(--emerald); }
+  .op-chip.active { border-color: var(--sky); background: rgba(56, 189, 248, 0.16); color: var(--sky); font-weight: 700; }
+
+  .stacks-area {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: end;
+  }
+  .stack-col {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .stack-well {
+    width: 100%; max-width: 240px; min-height: 220px;
+    border: 2px solid var(--border); border-top: none; border-radius: 0 0 12px 12px;
+    padding: 12px 14px; background: rgba(15, 23, 42, 0.5);
+    display: flex; flex-direction: column-reverse; gap: 8px; align-items: stretch;
+  }
+  .stack-item {
+    height: 40px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1rem; font-weight: 700;
+    background: var(--card); border: 2px solid var(--border);
+  }
+  .stack-item.top-main { border-color: var(--sky); background: rgba(56, 189, 248, 0.15); color: var(--sky); }
+  .stack-item.top-min { border-color: var(--emerald); background: rgba(52, 211, 153, 0.15); color: var(--emerald); }
+  .top-badge {
+    font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .stack-title {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem; font-weight: 700; color: var(--text);
+  }
+  .empty-well {
+    margin: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem; color: var(--muted); font-style: italic;
+  }
+
+  .explain-box {
+    font-size: 0.94rem; line-height: 1.6; color: var(--text);
+    background: var(--inset); border-left: 3px solid var(--sky);
+    padding: 12px 14px; border-radius: 0 8px 8px 0;
+  }
+  .explain-box.done { border-left-color: var(--emerald); }
+  .explain-box.pop { border-left-color: var(--amber); }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .var-card { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .var-card.wide { grid-column: span 2; }
+  .var-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86rem; font-weight: 600; color: var(--sky); margin-top: 2px; word-break: break-word; }
+
+  .code-wrap {
+    background: var(--inset); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem;
+  }
+  .code-line { display: flex; padding: 2px 10px; border-left: 3px solid transparent; white-space: pre; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+  .ln { width: 28px; color: #475569; user-select: none; flex-shrink: 0; }
+  .code-text { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>155. Min Stack</h1>
+      <span class="badge-med">Medium</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(1)</strong> all operations</span>
+      <span class="pill">Space: <strong>O(n)</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="control-group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <label for="speedRange">Speed:</label>
+        <input id="speedRange" type="range" min="100" max="1500" step="50" value="650">
+        <span id="speedLabel" class="pill">650ms</span>
+      </div>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>Dual Stack Stage (stack + minStack)</span>
+          <span id="retPill" class="pill">return: —</span>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>Method Call Sequence</span><span id="condBadge">val &lt;= minStack[-1] tracks minimums</span></div>
+          <div id="opsStrip" class="ops-strip"></div>
+        </div>
+
+        <div class="stage-block">
+          <div class="stacks-area">
+            <div class="stack-col">
+              <div class="stack-title">self.stack</div>
+              <div id="mainStackWell" class="stack-well"></div>
+            </div>
+            <div class="stack-col">
+              <div class="stack-title">self.minStack</div>
+              <div id="minStackWell" class="stack-well"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div id="explainBox" class="explain-box"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live Variable Inspector</div>
+        <div id="varsGrid" class="vars-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Solution (155_min_stack.py)</div>
+        <div id="codePanel" class="code-wrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PY_CODE = [
+    "class MinStack:",
+    "    def __init__(self):",
+    "        self.stack: list[int] = []",
+    "        self.minStack: list[int] = []",
+    "",
+    "    def push(self, val: int) -> None:",
+    "        self.stack.append(val)",
+    "        if not self.minStack or val <= self.minStack[-1]:",
+    "            self.minStack.append(val)",
+    "",
+    "    def pop(self) -> None:",
+    "        if self.stack.pop() == self.minStack[-1]:",
+    "            self.minStack.pop()",
+    "",
+    "    def top(self) -> int:",
+    "        return self.stack[-1]",
+    "",
+    "    def getMin(self) -> int:",
+    "        return self.minStack[-1]"
+  ];
+
+  const PRESETS = [
+    {
+      name: "Example 1: push(-2,0,-3), getMin, pop, top, getMin",
+      ops: [
+        { op: "push", arg: -2 },
+        { op: "push", arg: 0 },
+        { op: "push", arg: -3 },
+        { op: "getMin" },
+        { op: "pop" },
+        { op: "top" },
+        { op: "getMin" }
+      ]
+    },
+    {
+      name: "Duplicate Minimums (<= check): push(2,0,0), getMin, pop, getMin, pop, getMin",
+      ops: [
+        { op: "push", arg: 2 },
+        { op: "push", arg: 0 },
+        { op: "push", arg: 0 },
+        { op: "getMin" },
+        { op: "pop" },
+        { op: "getMin" },
+        { op: "pop" },
+        { op: "getMin" }
+      ]
+    },
+    {
+      name: "Edge Case (Single & Decreasing): push(5), getMin, push(1), pop, top, getMin",
+      ops: [
+        { op: "push", arg: 5 },
+        { op: "getMin" },
+        { op: "push", arg: 1 },
+        { op: "pop" },
+        { op: "top" },
+        { op: "getMin" }
+      ]
+    }
+  ];
+
+  function buildSteps(ops) {
+    const steps = [];
+    const stack = [];
+    const minStack = [];
+    const opOutputs = ops.map(() => null);
+
+    const snap = (opts) => {
+      steps.push({
+        ops,
+        opIdx: opts.opIdx ?? -1,
+        opOutputs: [...opOutputs],
+        stack: [...stack],
+        minStack: [...minStack],
+        val: opts.val ?? null,
+        lastReturn: opts.lastReturn !== undefined ? opts.lastReturn : "—",
+        condText: opts.condText || "val <= minStack[-1] tracks minimums",
+        activeLine: opts.activeLine,
+        tone: opts.tone || "normal",
+        explanation: opts.explanation
+      });
+    };
+
+    snap({
+      activeLine: 4,
+      explanation: "Initialize MinStack with empty self.stack = [] and self.minStack = []."
+    });
+
+    ops.forEach((item, opIdx) => {
+      if (item.op === "push") {
+        const val = item.arg;
+        stack.push(val);
+        const shouldPushMin = minStack.length === 0 || val <= minStack[minStack.length - 1];
+        if (shouldPushMin) {
+          minStack.push(val);
+          snap({
+            opIdx, val, lastReturn: "None",
+            condText: `${minStack.length === 1 ? "minStack was empty" : `${val} <= ${minStack[minStack.length - 2]}`} -> push to minStack`,
+            activeLine: 9,
+            tone: "done",
+            explanation: `push(${val}): append ${val} to self.stack. Since ${minStack.length === 1 ? "self.minStack was empty" : `${val} <= self.minStack[-1]`}, also append ${val} to self.minStack.`
+          });
+        } else {
+          snap({
+            opIdx, val, lastReturn: "None",
+            condText: `${val} > ${minStack[minStack.length - 1]} -> minStack unchanged`,
+            activeLine: 8,
+            explanation: `push(${val}): append ${val} to self.stack. Since ${val} > self.minStack[-1] (${minStack[minStack.length - 1]}), do NOT push to self.minStack.`
+          });
+        }
+      } else if (item.op === "pop") {
+        const popped = stack.pop();
+        const minTop = minStack[minStack.length - 1];
+        if (popped === minTop) {
+          minStack.pop();
+          snap({
+            opIdx, val: popped, lastReturn: "None",
+            condText: `popped (${popped}) == minStack[-1] (${minTop}) -> pop minStack too`,
+            activeLine: 13,
+            tone: "pop",
+            explanation: `pop(): popped ${popped} from self.stack, which equals self.minStack[-1] (${minTop}), so also pop from self.minStack.`
+          });
+        } else {
+          snap({
+            opIdx, val: popped, lastReturn: "None",
+            condText: `popped (${popped}) != minStack[-1] (${minTop}) -> keep minStack`,
+            activeLine: 12,
+            tone: "pop",
+            explanation: `pop(): popped ${popped} from self.stack. Since ${popped} != self.minStack[-1] (${minTop}), self.minStack stays unchanged.`
+          });
+        }
+      } else if (item.op === "top") {
+        const t = stack[stack.length - 1];
+        opOutputs[opIdx] = t;
+        snap({
+          opIdx, lastReturn: t,
+          condText: `top() -> self.stack[-1] = ${t}`,
+          activeLine: 16,
+          tone: "done",
+          explanation: `top(): return self.stack[-1] = ${t} in O(1) time.`
+        });
+      } else if (item.op === "getMin") {
+        const m = minStack[minStack.length - 1];
+        opOutputs[opIdx] = m;
+        snap({
+          opIdx, lastReturn: m,
+          condText: `getMin() -> self.minStack[-1] = ${m}`,
+          activeLine: 19,
+          tone: "done",
+          explanation: `getMin(): return self.minStack[-1] = ${m} in O(1) time.`
+        });
+      }
+    });
+
+    return steps;
+  }
+
+  let steps = [];
+  let idx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const btnReset = document.getElementById("btnReset");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnNext = document.getElementById("btnNext");
+  const speedRange = document.getElementById("speedRange");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+
+  PRESETS.forEach((p, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = p.name;
+    presetSelect.appendChild(opt);
+  });
+
+  function renderCode(activeLine) {
+    const panel = document.getElementById("codePanel");
+    panel.innerHTML = "";
+    PY_CODE.forEach((line, n) => {
+      const ln = n + 1;
+      const row = document.createElement("div");
+      row.className = "code-line" + (ln === activeLine ? " active" : "");
+      const num = document.createElement("span");
+      num.className = "ln";
+      num.textContent = String(ln).padStart(2, " ");
+      const txt = document.createElement("span");
+      txt.className = "code-text";
+      txt.textContent = line || " ";
+      row.appendChild(num);
+      row.appendChild(txt);
+      panel.appendChild(row);
+    });
+  }
+
+  function renderWell(elId, arr, topClass) {
+    const well = document.getElementById(elId);
+    well.innerHTML = "";
+    if (arr.length === 0) {
+      const e = document.createElement("div");
+      e.className = "empty-well";
+      e.textContent = "(empty)";
+      well.appendChild(e);
+      return;
+    }
+    arr.forEach((val, k) => {
+      const isTop = k === arr.length - 1;
+      const item = document.createElement("div");
+      item.className = "stack-item" + (isTop ? ` ${topClass}` : "");
+      const vSpan = document.createElement("span");
+      vSpan.textContent = String(val);
+      item.appendChild(vSpan);
+      if (isTop) {
+        const b = document.createElement("span");
+        b.className = "top-badge";
+        b.textContent = "TOP";
+        item.appendChild(b);
+      }
+      well.appendChild(item);
+    });
+  }
+
+  function render() {
+    const s = steps[idx];
+    stepCounter.textContent = `Step ${idx + 1} / ${steps.length}`;
+    btnPrev.disabled = idx === 0;
+    btnReset.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+
+    document.getElementById("retPill").textContent = `return: ${s.lastReturn}`;
+    document.getElementById("condBadge").textContent = s.condText;
+
+    const opsEl = document.getElementById("opsStrip");
+    opsEl.innerHTML = "";
+    s.ops.forEach((o, k) => {
+      const chip = document.createElement("span");
+      let cls = "op-chip";
+      if (k === s.opIdx) cls += " active";
+      else if (k < s.opIdx) cls += " done";
+      chip.className = cls;
+      const lbl = o.op === "push" ? `push(${o.arg})` : `${o.op}()`;
+      const out = k <= s.opIdx && s.opOutputs[k] !== null ? ` -> ${s.opOutputs[k]}` : "";
+      chip.textContent = lbl + out;
+      opsEl.appendChild(chip);
+    });
+
+    renderWell("mainStackWell", s.stack, "top-main");
+    renderWell("minStackWell", s.minStack, "top-min");
+
+    const exp = document.getElementById("explainBox");
+    exp.className = "explain-box" + (s.tone !== "normal" ? ` ${s.tone}` : "");
+    exp.textContent = s.explanation;
+
+    const vars = [
+      { name: "self.stack", val: `[${s.stack.join(", ")}]`, wide: true },
+      { name: "self.minStack", val: `[${s.minStack.join(", ")}]`, wide: true },
+      { name: "top (self.stack[-1])", val: s.stack.length ? String(s.stack[s.stack.length - 1]) : "empty" },
+      { name: "min (self.minStack[-1])", val: s.minStack.length ? String(s.minStack[s.minStack.length - 1]) : "empty" }
+    ];
+    const varsGrid = document.getElementById("varsGrid");
+    varsGrid.innerHTML = "";
+    vars.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "var-card" + (v.wide ? " wide" : "");
+      const n = document.createElement("div");
+      n.className = "var-name";
+      n.textContent = v.name;
+      const val = document.createElement("div");
+      val.className = "var-val";
+      val.textContent = v.val;
+      card.appendChild(n);
+      card.appendChild(val);
+      varsGrid.appendChild(card);
+    });
+
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; btnPlay.textContent = "Play"; } }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (idx >= steps.length - 1) idx = 0;
+    btnPlay.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx < steps.length - 1) { idx++; render(); } else { stopPlay(); }
+    }, Number(speedRange.value));
+  }
+  function loadPreset(pIdx) {
+    stopPlay();
+    steps = buildSteps(PRESETS[pIdx].ops);
+    idx = 0;
+    render();
+  }
+
+  presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+  btnReset.addEventListener("click", () => { stopPlay(); idx = 0; render(); });
+  btnPrev.addEventListener("click", () => { stopPlay(); if (idx > 0) { idx--; render(); } });
+  btnNext.addEventListener("click", () => { stopPlay(); if (idx < steps.length - 1) { idx++; render(); } });
+  btnPlay.addEventListener("click", togglePlay);
+  speedRange.addEventListener("input", () => {
+    speedLabel.textContent = `${speedRange.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  loadPreset(0);
+})();
+</script>
+</body>
+</html>

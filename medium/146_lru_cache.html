@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>146. LRU Cache — Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --inset: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #f87171;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px;
+  }
+  .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title-row h1 { font-size: 1.35rem; font-weight: 700; }
+  .badge-med {
+    font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase;
+    background: rgba(251, 191, 36, 0.15); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; padding: 4px 10px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill strong { color: var(--sky); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    font-family: inherit; font-size: 0.85rem; background: var(--inset); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--sky); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--sky); color: var(--sky); font-weight: 600; }
+  input[type="range"] { accent-color: var(--sky); cursor: pointer; }
+  .step-counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem; padding: 6px 12px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border);
+  }
+
+  .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .section-title {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .stage-block {
+    background: var(--inset); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  }
+  .stage-block:last-child { margin-bottom: 0; }
+  .sub-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; color: var(--muted); margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .ops-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+  .op-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.76rem; padding: 5px 9px; border-radius: 7px;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+  }
+  .op-chip.done { border-color: rgba(52, 211, 153, 0.4); color: var(--emerald); }
+  .op-chip.active { border-color: var(--sky); background: rgba(56, 189, 248, 0.16); color: var(--sky); font-weight: 700; }
+
+  .dll-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0 4px; }
+  .dll-node {
+    min-width: 72px; padding: 8px 10px; border-radius: 10px;
+    background: var(--card); border: 2px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .dll-node.sentinel { border-style: dashed; border-color: #475569; color: var(--muted); min-width: 62px; }
+  .dll-node.highlight { border-color: var(--sky); background: rgba(56, 189, 248, 0.15); }
+  .dll-node.added { border-color: var(--emerald); background: rgba(52, 211, 153, 0.15); }
+  .dll-key { font-size: 0.74rem; color: var(--muted); }
+  .dll-val { font-size: 1rem; font-weight: 700; color: var(--text); }
+  .dll-tag { font-size: 0.65rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; }
+  .tag-mru { background: rgba(52, 211, 153, 0.18); color: var(--emerald); }
+  .tag-lru { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+  .bi-arrow { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); font-size: 0.9rem; }
+
+  .evict-banner {
+    margin-top: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem; color: var(--rose);
+    background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.4);
+    border-radius: 8px; padding: 6px 10px; display: inline-block;
+  }
+
+  .map-grid { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
+  .map-entry {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.82rem; padding: 6px 10px; border-radius: 8px;
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+  }
+  .map-entry.active { border-color: var(--sky); color: var(--sky); }
+  .empty-hint { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; color: var(--muted); font-style: italic; }
+
+  .explain-box {
+    font-size: 0.94rem; line-height: 1.6; color: var(--text);
+    background: var(--inset); border-left: 3px solid var(--sky);
+    padding: 12px 14px; border-radius: 0 8px 8px 0;
+  }
+  .explain-box.done { border-left-color: var(--emerald); }
+  .explain-box.evict { border-left-color: var(--rose); }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .var-card { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .var-card.wide { grid-column: span 2; }
+  .var-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; font-weight: 600; color: var(--sky); margin-top: 2px; word-break: break-word; }
+
+  .code-wrap {
+    background: var(--inset); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.73rem;
+  }
+  .code-line { display: flex; padding: 1.5px 10px; border-left: 3px solid transparent; white-space: pre; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+  .ln { width: 28px; color: #475569; user-select: none; flex-shrink: 0; }
+  .code-text { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>146. LRU Cache</h1>
+      <span class="badge-med">Medium</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">get / put: <strong>O(1)</strong></span>
+      <span class="pill">Space: <strong>O(C)</strong> capacity</span>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="control-group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <label for="speedRange">Speed:</label>
+        <input id="speedRange" type="range" min="100" max="1500" step="50" value="700">
+        <span id="speedLabel" class="pill">700ms</span>
+      </div>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>Doubly-Linked List + Hash Map</span>
+          <span id="capPill" class="pill">capacity = 2 | size = 0</span>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>Operation Sequence</span><span id="retPill">last return: —</span></div>
+          <div id="opsStrip" class="ops-strip"></div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label">
+            <span>Doubly-Linked List (head = MRU side &lt;-&gt; tail = LRU side)</span>
+            <span>sentinel head / tail</span>
+          </div>
+          <div id="dllRow" class="dll-row"></div>
+          <div id="evictSlot"></div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>self.cache (dict[int, ListNode])</span><span>O(1) key lookup</span></div>
+          <div id="mapGrid" class="map-grid"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div id="explainBox" class="explain-box"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live Variable Inspector</div>
+        <div id="varsGrid" class="vars-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Solution (146_lru_cache.py)</div>
+        <div id="codePanel" class="code-wrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PY_CODE = [
+    "class LRUCache:",
+    "    def __init__(self, capacity: int):",
+    "        self.capacity = capacity",
+    "        self.cache: dict[int, ListNode] = {}",
+    "        self.head = ListNode()",
+    "        self.tail = ListNode()",
+    "        self.head.next = self.tail",
+    "        self.tail.prev = self.head",
+    "",
+    "    def removeNode(self, node: ListNode) -> None:",
+    "        prevNode, nextNode = node.prev, node.next",
+    "        prevNode.next, nextNode.prev = nextNode, prevNode",
+    "",
+    "    def addToHead(self, node: ListNode) -> None:",
+    "        node.prev = self.head",
+    "        node.next = self.head.next",
+    "        self.head.next.prev = node",
+    "        self.head.next = node",
+    "",
+    "    def moveToHead(self, node: ListNode) -> None:",
+    "        self.removeNode(node)",
+    "        self.addToHead(node)",
+    "",
+    "    def popTail(self) -> ListNode:",
+    "        res = self.tail.prev",
+    "        self.removeNode(res)",
+    "        return res",
+    "",
+    "    def get(self, key: int) -> int:",
+    "        if key not in self.cache:",
+    "            return -1",
+    "        node = self.cache[key]",
+    "        self.moveToHead(node)",
+    "        return node.val",
+    "",
+    "    def put(self, key: int, value: int) -> None:",
+    "        if key in self.cache:",
+    "            node = self.cache[key]",
+    "            node.val = value",
+    "            self.moveToHead(node)",
+    "        else:",
+    "            newNode = ListNode(key, value)",
+    "            self.cache[key] = newNode",
+    "            self.addToHead(newNode)",
+    "            if len(self.cache) > self.capacity:",
+    "                tailNode = self.popTail()",
+    "                del self.cache[tailNode.key]"
+  ];
+
+  const PRESETS = [
+    {
+      name: "Example 1: cap=2, 9 operations",
+      capacity: 2,
+      ops: [
+        { op: "put", args: [1, 1] },
+        { op: "put", args: [2, 2] },
+        { op: "get", args: [1] },
+        { op: "put", args: [3, 3] },
+        { op: "get", args: [2] },
+        { op: "put", args: [4, 4] },
+        { op: "get", args: [1] },
+        { op: "get", args: [3] },
+        { op: "get", args: [4] }
+      ]
+    },
+    {
+      name: "Update Existing Key: cap=2",
+      capacity: 2,
+      ops: [
+        { op: "put", args: [1, 10] },
+        { op: "put", args: [2, 20] },
+        { op: "put", args: [1, 99] },
+        { op: "put", args: [3, 30] },
+        { op: "get", args: [2] },
+        { op: "get", args: [1] }
+      ]
+    },
+    {
+      name: "Edge Case (capacity = 1)",
+      capacity: 1,
+      ops: [
+        { op: "put", args: [1, 5] },
+        { op: "get", args: [1] },
+        { op: "put", args: [2, 8] },
+        { op: "get", args: [1] },
+        { op: "get", args: [2] }
+      ]
+    }
+  ];
+
+  function buildSteps(capacity, ops) {
+    const steps = [];
+    // Doubly linked list order from head.next to tail.prev
+    let dll = [];
+    const cache = new Map();
+    const opResults = ops.map(() => null);
+
+    const snap = (opts) => {
+      steps.push({
+        capacity,
+        ops,
+        opIdx: opts.opIdx ?? -1,
+        opResults: [...opResults],
+        dll: dll.map(n => ({ ...n })),
+        cacheEntries: Array.from(cache.entries()).map(([k, v]) => ({ key: k, val: v.val })),
+        highlightKey: opts.highlightKey ?? null,
+        addedKey: opts.addedKey ?? null,
+        evicted: opts.evicted ? { ...opts.evicted } : null,
+        lastReturn: opts.lastReturn !== undefined ? opts.lastReturn : "—",
+        activeVar: opts.activeVar || {},
+        activeLine: opts.activeLine,
+        tone: opts.tone || "normal",
+        explanation: opts.explanation
+      });
+    };
+
+    snap({
+      activeLine: 8,
+      explanation: `Initialize LRUCache(capacity=${capacity}) with empty self.cache = {} and sentinel head <-> tail nodes.`
+    });
+
+    ops.forEach((item, opIdx) => {
+      if (item.op === "get") {
+        const key = item.args[0];
+        if (!cache.has(key)) {
+          opResults[opIdx] = -1;
+          snap({
+            opIdx,
+            lastReturn: -1,
+            activeVar: { key },
+            activeLine: 31,
+            explanation: `get(${key}): key ${key} not in self.cache -> return -1.`
+          });
+        } else {
+          const node = cache.get(key);
+          dll = [node, ...dll.filter(n => n.key !== key)];
+          opResults[opIdx] = node.val;
+          snap({
+            opIdx,
+            highlightKey: key,
+            lastReturn: node.val,
+            activeVar: { key, node: `ListNode(${node.key}, ${node.val})` },
+            activeLine: 34,
+            tone: "done",
+            explanation: `get(${key}): found node(${key}, ${node.val}) in self.cache. Call moveToHead(node) so it becomes MRU, then return ${node.val}.`
+          });
+        }
+      } else {
+        const [key, value] = item.args;
+        opResults[opIdx] = "null";
+        if (cache.has(key)) {
+          const node = cache.get(key);
+          node.val = value;
+          dll = [node, ...dll.filter(n => n.key !== key)];
+          snap({
+            opIdx,
+            highlightKey: key,
+            lastReturn: "None",
+            activeVar: { key, value, node: `ListNode(${node.key}, ${node.val})` },
+            activeLine: 40,
+            tone: "done",
+            explanation: `put(${key}, ${value}): key ${key} already in self.cache. Update node.val = ${value} and moveToHead(node).`
+          });
+        } else {
+          const newNode = { key, val: value };
+          cache.set(key, newNode);
+          dll = [newNode, ...dll];
+
+          if (cache.size > capacity) {
+            snap({
+              opIdx,
+              addedKey: key,
+              lastReturn: "None",
+              activeVar: { key, value, newNode: `ListNode(${key}, ${value})` },
+              activeLine: 45,
+              explanation: `put(${key}, ${value}): insert newNode(${key}, ${value}) at head. len(self.cache) = ${cache.size} > capacity (${capacity}), eviction needed!`
+            });
+
+            const tailNode = dll.pop();
+            cache.delete(tailNode.key);
+            snap({
+              opIdx,
+              addedKey: key,
+              evicted: tailNode,
+              lastReturn: "None",
+              activeVar: { key, value, tailNode: `ListNode(${tailNode.key}, ${tailNode.val})` },
+              activeLine: 47,
+              tone: "evict",
+              explanation: `popTail() removes LRU tailNode(${tailNode.key}, ${tailNode.val}) and deletes key ${tailNode.key} from self.cache.`
+            });
+          } else {
+            snap({
+              opIdx,
+              addedKey: key,
+              lastReturn: "None",
+              activeVar: { key, value, newNode: `ListNode(${key}, ${value})` },
+              activeLine: 44,
+              tone: "done",
+              explanation: `put(${key}, ${value}): create newNode(${key}, ${value}), add to self.cache and addToHead(newNode). Size is ${cache.size}/${capacity}.`
+            });
+          }
+        }
+      }
+    });
+
+    return steps;
+  }
+
+  let steps = [];
+  let idx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const btnReset = document.getElementById("btnReset");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnNext = document.getElementById("btnNext");
+  const speedRange = document.getElementById("speedRange");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+
+  PRESETS.forEach((p, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = p.name;
+    presetSelect.appendChild(opt);
+  });
+
+  function renderCode(activeLine) {
+    const panel = document.getElementById("codePanel");
+    panel.innerHTML = "";
+    PY_CODE.forEach((line, n) => {
+      const ln = n + 1;
+      const row = document.createElement("div");
+      row.className = "code-line" + (ln === activeLine ? " active" : "");
+      const num = document.createElement("span");
+      num.className = "ln";
+      num.textContent = String(ln).padStart(2, " ");
+      const txt = document.createElement("span");
+      txt.className = "code-text";
+      txt.textContent = line || " ";
+      row.appendChild(num);
+      row.appendChild(txt);
+      panel.appendChild(row);
+    });
+  }
+
+  function render() {
+    const s = steps[idx];
+    stepCounter.textContent = `Step ${idx + 1} / ${steps.length}`;
+    btnPrev.disabled = idx === 0;
+    btnReset.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+
+    document.getElementById("capPill").textContent = `capacity = ${s.capacity} | size = ${s.cacheEntries.length}`;
+    document.getElementById("retPill").textContent = `last return: ${s.lastReturn}`;
+
+    const opsEl = document.getElementById("opsStrip");
+    opsEl.innerHTML = "";
+    s.ops.forEach((o, k) => {
+      const chip = document.createElement("span");
+      let cls = "op-chip";
+      if (k === s.opIdx) cls += " active";
+      else if (k < s.opIdx) cls += " done";
+      chip.className = cls;
+      const label = o.op === "get" ? `get(${o.args[0]})` : `put(${o.args[0]},${o.args[1]})`;
+      const res = k <= s.opIdx && s.opResults[k] !== null && o.op === "get" ? ` -> ${s.opResults[k]}` : "";
+      chip.textContent = label + res;
+      opsEl.appendChild(chip);
+    });
+
+    const dllRow = document.getElementById("dllRow");
+    dllRow.innerHTML = "";
+    const mkSentinel = (lbl) => {
+      const nd = document.createElement("div");
+      nd.className = "dll-node sentinel";
+      nd.innerHTML = `<span class="dll-key">sentinel</span><span class="dll-val">${lbl}</span>`;
+      return nd;
+    };
+    const mkArrow = () => {
+      const a = document.createElement("span");
+      a.className = "bi-arrow";
+      a.textContent = "<->";
+      return a;
+    };
+
+    dllRow.appendChild(mkSentinel("head"));
+    s.dll.forEach((node, k) => {
+      dllRow.appendChild(mkArrow());
+      const nd = document.createElement("div");
+      let cls = "dll-node";
+      if (node.key === s.addedKey) cls += " added";
+      else if (node.key === s.highlightKey) cls += " highlight";
+      nd.className = cls;
+
+      const kSpan = document.createElement("span");
+      kSpan.className = "dll-key";
+      kSpan.textContent = `key=${node.key}`;
+      const vSpan = document.createElement("span");
+      vSpan.className = "dll-val";
+      vSpan.textContent = `val=${node.val}`;
+      nd.appendChild(kSpan);
+      nd.appendChild(vSpan);
+
+      if (k === 0) {
+        const tag = document.createElement("span");
+        tag.className = "dll-tag tag-mru";
+        tag.textContent = "MRU";
+        nd.appendChild(tag);
+      } else if (k === s.dll.length - 1) {
+        const tag = document.createElement("span");
+        tag.className = "dll-tag tag-lru";
+        tag.textContent = "LRU";
+        nd.appendChild(tag);
+      }
+      dllRow.appendChild(nd);
+    });
+    dllRow.appendChild(mkArrow());
+    dllRow.appendChild(mkSentinel("tail"));
+
+    const evictSlot = document.getElementById("evictSlot");
+    evictSlot.innerHTML = "";
+    if (s.evicted) {
+      const b = document.createElement("div");
+      b.className = "evict-banner";
+      b.textContent = `Evicted LRU tailNode: ListNode(key=${s.evicted.key}, val=${s.evicted.val})`;
+      evictSlot.appendChild(b);
+    }
+
+    const mapGrid = document.getElementById("mapGrid");
+    mapGrid.innerHTML = "";
+    if (s.cacheEntries.length === 0) {
+      const e = document.createElement("span");
+      e.className = "empty-hint";
+      e.textContent = "self.cache = {}";
+      mapGrid.appendChild(e);
+    } else {
+      s.cacheEntries.forEach(entry => {
+        const div = document.createElement("div");
+        div.className = "map-entry" + (entry.key === s.highlightKey || entry.key === s.addedKey ? " active" : "");
+        div.textContent = `${entry.key}: Node(${entry.key}, ${entry.val})`;
+        mapGrid.appendChild(div);
+      });
+    }
+
+    const exp = document.getElementById("explainBox");
+    exp.className = "explain-box" + (s.tone !== "normal" ? ` ${s.tone}` : "");
+    exp.textContent = s.explanation;
+
+    const vars = [
+      { name: "self.capacity", val: String(s.capacity) },
+      { name: "len(self.cache)", val: String(s.cacheEntries.length) },
+      { name: "self.head.next", val: s.dll.length ? `Node(${s.dll[0].key}, ${s.dll[0].val})` : "self.tail" },
+      { name: "self.tail.prev", val: s.dll.length ? `Node(${s.dll[s.dll.length - 1].key}, ${s.dll[s.dll.length - 1].val})` : "self.head" }
+    ];
+    Object.entries(s.activeVar).forEach(([k, v]) => {
+      vars.push({ name: k, val: String(v) });
+    });
+
+    const varsGrid = document.getElementById("varsGrid");
+    varsGrid.innerHTML = "";
+    vars.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "var-card";
+      const n = document.createElement("div");
+      n.className = "var-name";
+      n.textContent = v.name;
+      const val = document.createElement("div");
+      val.className = "var-val";
+      val.textContent = v.val;
+      card.appendChild(n);
+      card.appendChild(val);
+      varsGrid.appendChild(card);
+    });
+
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; btnPlay.textContent = "Play"; } }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (idx >= steps.length - 1) idx = 0;
+    btnPlay.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx < steps.length - 1) { idx++; render(); } else { stopPlay(); }
+    }, Number(speedRange.value));
+  }
+  function loadPreset(pIdx) {
+    stopPlay();
+    const p = PRESETS[pIdx];
+    steps = buildSteps(p.capacity, p.ops);
+    idx = 0;
+    render();
+  }
+
+  presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+  btnReset.addEventListener("click", () => { stopPlay(); idx = 0; render(); });
+  btnPrev.addEventListener("click", () => { stopPlay(); if (idx > 0) { idx--; render(); } });
+  btnNext.addEventListener("click", () => { stopPlay(); if (idx < steps.length - 1) { idx++; render(); } });
+  btnPlay.addEventListener("click", togglePlay);
+  speedRange.addEventListener("input", () => {
+    speedLabel.textContent = `${speedRange.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  loadPreset(0);
+})();
+</script>
+</body>
+</html>

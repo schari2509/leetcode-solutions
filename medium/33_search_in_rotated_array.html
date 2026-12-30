@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>33. Search in Rotated Sorted Array — LeetCode Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card-alt: #0b1220; --border: #334155;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --amber: #f59e0b;
+    --green: #22c55e; --red: #ef4444; --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.35rem; font-weight: 700; color: #f8fafc; }
+  .badge { font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-medium { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+  .complexity { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+  .complexity span strong { color: var(--accent); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; font-size: 0.85rem; cursor: pointer; }
+  select:hover, button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #e0f2fe; font-weight: 600; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); min-width: 95px; text-align: right; }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+
+  .main-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; font-weight: 600; }
+
+  .info-pill {
+    display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.82rem;
+    padding: 5px 11px; border-radius: 6px; background: var(--card-alt); border: 1px solid var(--border); margin-bottom: 12px;
+  }
+
+  .stage-box {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 22px 14px;
+    overflow-x: auto; min-height: 280px; display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .bars-row { display: flex; align-items: flex-end; justify-content: center; gap: 12px; min-height: 170px; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 60px; transition: opacity 0.2s; }
+  .bar-col.dim { opacity: 0.28; }
+  .ptr-tags { min-height: 22px; display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
+  .ptr-tag { font-family: var(--mono); font-size: 0.68rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+  .tag-l { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
+  .tag-m { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #f59e0b; }
+  .tag-r { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; border: 1px solid #a78bfa; }
+
+  .bar {
+    width: 42px; border-radius: 6px 6px 2px 2px; background: #1e293b; border: 1px solid #475569;
+    display: flex; align-items: flex-start; justify-content: center; padding-top: 4px;
+    font-family: var(--mono); font-size: 0.78rem; font-weight: 700; color: #cbd5e1;
+  }
+  .bar.sorted-half { background: #172554; border-color: #38bdf8; color: #e0f2fe; }
+  .bar.mid { background: #78350f; border-color: #f59e0b; color: #fef3c7; }
+  .bar.found { background: #14532d; border-color: #22c55e; color: #dcfce7; }
+
+  .cell-val {
+    width: 52px; height: 38px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a;
+    display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: 0.95rem;
+  }
+  .cell-val.mid { border-color: var(--amber); color: #fbbf24; }
+  .cell-val.found { border-color: var(--green); color: #86efac; }
+  .cell-idx { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .inspector-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .var-box { background: var(--card-alt); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); }
+  .var-name { font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-size: 0.9rem; color: #f8fafc; font-weight: 600; margin-top: 2px; }
+
+  .explanation {
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 8px; padding: 12px; font-size: 0.9rem; color: #e0f2fe; margin-bottom: 12px; min-height: 64px;
+  }
+  .code-panel { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 0; font-family: var(--mono); font-size: 0.76rem; overflow-x: auto; }
+  .code-line { display: flex; padding: 2px 12px; white-space: pre; color: #cbd5e1; }
+  .code-line.active { background: rgba(245, 158, 11, 0.18); border-left: 3px solid var(--amber); padding-left: 9px; color: #fef3c7; }
+  .ln { color: #64748b; width: 26px; flex-shrink: 0; user-select: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>33. Search in Rotated Sorted Array</h1>
+      <span class="badge badge-medium">Medium</span>
+    </div>
+    <div class="complexity">
+      <span>Time: <strong>O(log n)</strong></span>
+      <span>Space: <strong>O(1) aux</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect">
+        <option value="0">Example 1: nums = [4, 5, 6, 7, 0, 1, 2], target = 0</option>
+        <option value="1">Example 2 (Not Found): nums = [4, 5, 6, 7, 0, 1, 2], target = 3</option>
+        <option value="2">Left Half Hit: nums = [4, 5, 6, 7, 0, 1, 2], target = 5</option>
+        <option value="3">Example 3 (Edge Single): nums = [1], target = 0</option>
+      </select>
+    </div>
+    <div class="group">
+      <button id="resetBtn">Reset</button>
+      <button id="prevBtn">Prev</button>
+      <button id="playBtn" class="primary">Play</button>
+      <button id="nextBtn">Next</button>
+    </div>
+    <div class="group">
+      <label for="speedSlider">Speed</label>
+      <input id="speedSlider" type="range" min="250" max="1600" step="50" value="800">
+      <span id="speedLabel" class="step-counter" style="min-width:56px;text-align:left;color:var(--muted);">800ms</span>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card">
+      <div class="section-title">Modified Binary Search Stage</div>
+      <div class="info-pill" id="sortedInfo">Search space: [0 .. 6]</div>
+      <div class="stage-box">
+        <div class="bars-row" id="barsRow"></div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span><code>mid</code></div>
+        <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span>Identified sorted half</div>
+        <div class="legend-item"><span class="dot" style="background:#22c55e;"></span>Target matched</div>
+        <div class="legend-item"><span class="dot" style="background:#334155;"></span>Eliminated range</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Live State Inspector</div>
+      <div class="inspector-grid">
+        <div class="var-box"><div class="var-name">target</div><div class="var-val" id="vTarget">0</div></div>
+        <div class="var-box"><div class="var-name">return value</div><div class="var-val" id="vReturn">—</div></div>
+        <div class="var-box"><div class="var-name">left</div><div class="var-val" id="vLeft">0</div></div>
+        <div class="var-box"><div class="var-name">right</div><div class="var-val" id="vRight">6</div></div>
+        <div class="var-box"><div class="var-name">mid</div><div class="var-val" id="vMid">—</div></div>
+        <div class="var-box"><div class="var-name">nums[mid]</div><div class="var-val" id="vMidVal">—</div></div>
+      </div>
+
+      <div class="section-title" style="margin-bottom:4px;">Step Explanation</div>
+      <div class="explanation" id="explanationBox"></div>
+
+      <div class="section-title" style="margin-bottom:4px;">Python Solution</div>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const CODE_LINES = [
+    "class Solution:",
+    "    def search(self, nums: list[int], target: int) -> int:",
+    "        left, right = 0, len(nums) - 1",
+    "        while left <= right:",
+    "            mid = left + (right - left) // 2",
+    "            if nums[mid] == target:",
+    "                return mid",
+    "            if nums[left] <= nums[mid]:",
+    "                if nums[left] <= target < nums[mid]:",
+    "                    right = mid - 1",
+    "                else:",
+    "                    left = mid + 1",
+    "            else:",
+    "                if nums[mid] < target <= nums[right]:",
+    "                    left = mid + 1",
+    "                else:",
+    "                    right = mid - 1",
+    "        return -1"
+  ];
+
+  const PRESETS = [
+    { nums: [4, 5, 6, 7, 0, 1, 2], target: 0 },
+    { nums: [4, 5, 6, 7, 0, 1, 2], target: 3 },
+    { nums: [4, 5, 6, 7, 0, 1, 2], target: 5 },
+    { nums: [1], target: 0 }
+  ];
+
+  function buildSimulation(preset) {
+    const nums = preset.nums.slice();
+    const target = preset.target;
+    const steps = [];
+    let left = 0;
+    let right = nums.length - 1;
+
+    function snap(opts) {
+      steps.push({
+        nums,
+        target,
+        left,
+        right,
+        mid: opts.mid ?? null,
+        sortedRange: opts.sortedRange ?? null,
+        foundIdx: opts.foundIdx ?? null,
+        retVal: opts.retVal ?? "—",
+        info: opts.info,
+        activeLine: opts.activeLine,
+        explanation: opts.explanation
+      });
+    }
+
+    snap({
+      activeLine: 3,
+      info: `Search bounds: [${left} .. ${right}] | target = ${target}`,
+      explanation: `Initialize left = 0, right = ${right}.`
+    });
+
+    while (left <= right) {
+      const mid = left + Math.floor((right - left) / 2);
+      snap({
+        mid,
+        activeLine: 5,
+        info: `left=${left}, mid=${mid}, right=${right} | nums[mid]=${nums[mid]}`,
+        explanation: `Compute mid = ${mid} (nums[${mid}] = ${nums[mid]}). Check if nums[mid] == target (${target}).`
+      });
+
+      if (nums[mid] === target) {
+        snap({
+          mid,
+          foundIdx: mid,
+          retVal: String(mid),
+          activeLine: 7,
+          info: `Found target ${target} at index ${mid}!`,
+          explanation: `nums[${mid}] == ${target}. Return index ${mid}.`
+        });
+        return { steps };
+      }
+
+      if (nums[left] <= nums[mid]) {
+        const inLeft = nums[left] <= target && target < nums[mid];
+        snap({
+          mid,
+          sortedRange: [left, mid],
+          activeLine: inLeft ? 10 : 12,
+          info: `Left half [${left}..${mid}] is sorted (${nums[left]} <= ${nums[mid]})`,
+          explanation: inLeft
+            ? `Left half [${left}..${mid}] is sorted and ${nums[left]} <= ${target} < ${nums[mid]}, so set right = mid - 1 (${mid - 1}).`
+            : `Left half [${left}..${mid}] is sorted, but ${target} is outside [${nums[left]}..${nums[mid]}), so set left = mid + 1 (${mid + 1}).`
+        });
+        if (inLeft) right = mid - 1;
+        else left = mid + 1;
+      } else {
+        const inRight = nums[mid] < target && target <= nums[right];
+        snap({
+          mid,
+          sortedRange: [mid, right],
+          activeLine: inRight ? 15 : 17,
+          info: `Right half [${mid}..${right}] is sorted (${nums[left]} > ${nums[mid]})`,
+          explanation: inRight
+            ? `Right half [${mid}..${right}] is sorted and ${nums[mid]} < ${target} <= ${nums[right]}, so set left = mid + 1 (${mid + 1}).`
+            : `Right half [${mid}..${right}] is sorted, but ${target} is outside (${nums[mid]}..${nums[right]}], so set right = mid - 1 (${mid - 1}).`
+        });
+        if (inRight) left = mid + 1;
+        else right = mid - 1;
+      }
+    }
+
+    snap({
+      retVal: "-1",
+      activeLine: 18,
+      info: `Loop ended (left=${left} > right=${right})`,
+      explanation: `left (${left}) > right (${right}): target ${target} is not in nums. Return -1.`
+    });
+
+    return { steps };
+  }
+
+  let sim = buildSimulation(PRESETS[0]);
+  let stepIdx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const resetBtn = document.getElementById("resetBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const playBtn = document.getElementById("playBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const speedSlider = document.getElementById("speedSlider");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+  const sortedInfo = document.getElementById("sortedInfo");
+  const barsRow = document.getElementById("barsRow");
+  const vTarget = document.getElementById("vTarget");
+  const vReturn = document.getElementById("vReturn");
+  const vLeft = document.getElementById("vLeft");
+  const vRight = document.getElementById("vRight");
+  const vMid = document.getElementById("vMid");
+  const vMidVal = document.getElementById("vMidVal");
+  const explanationBox = document.getElementById("explanationBox");
+  const codePanel = document.getElementById("codePanel");
+
+  function renderCode(activeLine) {
+    codePanel.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      const cls = ln === activeLine ? "code-line active" : "code-line";
+      const escaped = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `<div class="${cls}"><span class="ln">${ln}</span><span>${escaped || " "}</span></div>`;
+    }).join("");
+  }
+
+  function render() {
+    const s = sim.steps[stepIdx];
+    stepCounter.textContent = `Step ${stepIdx + 1} / ${sim.steps.length}`;
+    prevBtn.disabled = stepIdx === 0;
+    nextBtn.disabled = stepIdx === sim.steps.length - 1;
+
+    sortedInfo.textContent = s.info;
+    vTarget.textContent = s.target;
+    vReturn.textContent = s.retVal;
+    vLeft.textContent = s.left;
+    vRight.textContent = s.right;
+    vMid.textContent = s.mid === null ? "—" : s.mid;
+    vMidVal.textContent = s.mid === null ? "—" : s.nums[s.mid];
+    explanationBox.textContent = s.explanation;
+    renderCode(s.activeLine);
+
+    const minV = Math.min(...s.nums);
+    const maxV = Math.max(...s.nums);
+    const span = Math.max(1, maxV - minV);
+
+    barsRow.innerHTML = s.nums.map((val, idx) => {
+      const inWindow = idx >= s.left && idx <= s.right;
+      const tags = [];
+      if (idx === s.left) tags.push(`<span class="ptr-tag tag-l">L</span>`);
+      if (idx === s.mid) tags.push(`<span class="ptr-tag tag-m">M</span>`);
+      if (idx === s.right) tags.push(`<span class="ptr-tag tag-r">R</span>`);
+
+      let cls = "";
+      if (s.foundIdx === idx) cls = "found";
+      else if (s.mid === idx) cls = "mid";
+      else if (s.sortedRange && idx >= s.sortedRange[0] && idx <= s.sortedRange[1]) cls = "sorted-half";
+
+      const h = 34 + Math.round(((val - minV) / span) * 90);
+      return `
+        <div class="bar-col ${inWindow || s.foundIdx === idx ? "" : "dim"}">
+          <div class="ptr-tags">${tags.join("")}</div>
+          <div class="bar ${cls}" style="height:${h}px;">${val}</div>
+          <div class="cell-val ${cls}">${val}</div>
+          <div class="cell-idx">[${idx}]</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; playBtn.textContent = "Play"; }
+  }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (stepIdx >= sim.steps.length - 1) stepIdx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => {
+      if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); }
+      else stopPlay();
+    }, Number(speedSlider.value));
+  }
+
+  presetSelect.addEventListener("change", () => {
+    stopPlay();
+    sim = buildSimulation(PRESETS[Number(presetSelect.value)]);
+    stepIdx = 0;
+    render();
+  });
+  resetBtn.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+  prevBtn.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+  nextBtn.addEventListener("click", () => { stopPlay(); if (stepIdx < sim.steps.length - 1) { stepIdx++; render(); } });
+  playBtn.addEventListener("click", togglePlay);
+  speedSlider.addEventListener("input", () => {
+    speedLabel.textContent = `${speedSlider.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  window.__SIM_CHECK__ = () => PRESETS.map(p => buildSimulation(p).steps.length);
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>11. Container With Most Water</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #0b1220;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --active: #f59e0b;
+    --matched: #22c55e;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.45; padding: 20px; }
+  .app { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .title-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.25rem; font-weight: 700; color: #f8fafc; }
+  .badge {
+    font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+  .complexity { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--mono); font-size: 0.8rem; }
+  .pill { background: var(--card-alt); border: 1px solid var(--border); padding: 4px 10px; border-radius: 8px; color: var(--muted); }
+  .pill strong { color: var(--accent); }
+  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  select, button {
+    background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 12px; font-size: 0.85rem; cursor: pointer; font-family: var(--sans);
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
+  button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .speed-wrap { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); font-weight: 600; }
+  .main-grid { display: grid; grid-template-columns: 1.38fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px 0; font-weight: 700; }
+  .stage-box {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .chart-wrap { width: 100%; overflow-x: auto; }
+  svg { display: block; width: 100%; height: 270px; }
+  .explain-box {
+    background: rgba(56, 189, 248, 0.08); border-left: 3px solid var(--accent);
+    padding: 12px 14px; border-radius: 0 8px 8px 0; font-size: 0.92rem; color: #f1f5f9;
+  }
+  .vars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .var-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-family: var(--mono); }
+  .var-name { font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
+  .var-val { font-size: 0.95rem; font-weight: 700; color: #f8fafc; word-break: break-word; }
+  .code-panel { background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px 0; font-family: var(--mono); font-size: 0.79rem; overflow-x: auto; }
+  .code-line { display: flex; padding: 2px 14px; white-space: pre; color: #cbd5e1; }
+  .code-line.active { background: rgba(56, 189, 248, 0.16); border-left: 3px solid var(--accent); padding-left: 11px; color: #ffffff; }
+  .ln { width: 28px; color: #64748b; user-select: none; flex-shrink: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--muted); }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card header">
+    <div class="title-wrap">
+      <h1>11. Container With Most Water</h1>
+      <span class="badge">Medium</span>
+    </div>
+    <div class="complexity">
+      <div class="pill">Time: <strong>O(n)</strong></div>
+      <div class="pill">Space: <strong>O(1)</strong></div>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="control-group">
+      <label for="presetSelect" style="font-size:0.84rem;color:var(--muted);">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <span>Speed</span>
+        <input id="speedSlider" type="range" min="150" max="1500" step="50" value="650" />
+        <span id="speedLabel" style="font-family:var(--mono);width:48px;">650ms</span>
+      </div>
+      <div class="step-counter" id="stepCounter">Step 1 / 1</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <h2 class="section-title" style="margin:0;">Two-Pointer Water Container Stage</h2>
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:var(--active)"></span>Active left / right</span>
+          <span class="legend-item"><span class="dot" style="background:var(--accent)"></span>Current Water</span>
+          <span class="legend-item"><span class="dot" style="background:var(--matched)"></span>Best Container</span>
+        </div>
+      </div>
+
+      <div class="stage-box">
+        <div class="chart-wrap">
+          <svg id="chartSvg" viewBox="0 0 640 270" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+
+      <div class="explain-box" id="explainBox"></div>
+
+      <div>
+        <h2 class="section-title">Variables &amp; State</h2>
+        <div class="vars-grid" id="varsGrid"></div>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+      <h2 class="section-title" style="margin:0;">Python Solution (Exact Algorithm)</h2>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CODE_LINES = [
+  "class Solution:",
+  "    def maxArea(self, height: list[int]) -> int:",
+  "        left, right = 0, len(height) - 1",
+  "        maxWaterArea = 0",
+  "",
+  "        while left < right:",
+  "            hLeft, hRight = height[left], height[right]",
+  "            width = right - left",
+  "",
+  "            if hLeft <= hRight:",
+  "                area = width * hLeft",
+  "                while left < right and height[left] <= hLeft:",
+  "                    left += 1",
+  "            else:",
+  "                area = width * hRight",
+  "                while left < right and height[right] <= hRight:",
+  "                    right -= 1",
+  "",
+  "            if area > maxWaterArea:",
+  "                maxWaterArea = area",
+  "",
+  "        return maxWaterArea"
+];
+
+const PRESETS = [
+  { label: "Example 1: [1, 8, 6, 2, 5, 4, 8, 3, 7]", height: [1, 8, 6, 2, 5, 4, 8, 3, 7] },
+  { label: "Edge Case: [1, 1]", height: [1, 1] },
+  { label: "Monotonic Peak: [1, 3, 2, 5, 25, 24, 5]", height: [1, 3, 2, 5, 25, 24, 5] }
+];
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function buildSteps(height) {
+  const steps = [];
+  let left = 0;
+  let right = height.length - 1;
+  let maxWaterArea = 0;
+  let bestPair = null;
+
+  const snap = (line, explain, extra = {}) => {
+    steps.push({
+      height,
+      left,
+      right,
+      hLeft: extra.hLeft ?? null,
+      hRight: extra.hRight ?? null,
+      width: extra.width ?? null,
+      area: extra.area ?? null,
+      maxWaterArea,
+      bestPair: bestPair ? [...bestPair] : null,
+      activeContainer: extra.activeContainer ?? null,
+      skippedIdx: extra.skippedIdx ?? null,
+      line,
+      explain
+    });
+  };
+
+  snap(4, `Initialize left = 0, right = ${right}, maxWaterArea = 0.`);
+
+  while (left < right) {
+    const hLeft = height[left];
+    const hRight = height[right];
+    const width = right - left;
+    const containerL = left;
+    const containerR = right;
+    const waterH = Math.min(hLeft, hRight);
+
+    snap(8, `Evaluate container [${left}, ${right}]: hLeft = ${hLeft}, hRight = ${hRight}, width = ${width}.`, {
+      hLeft, hRight, width,
+      activeContainer: [containerL, containerR, waterH]
+    });
+
+    let area;
+    if (hLeft <= hRight) {
+      area = width * hLeft;
+      snap(11, `hLeft (${hLeft}) <= hRight (${hRight}): area = ${width} * ${hLeft} = ${area}. Now skip left bars <= ${hLeft}.`, {
+        hLeft, hRight, width, area,
+        activeContainer: [containerL, containerR, waterH]
+      });
+      while (left < right && height[left] <= hLeft) {
+        const oldL = left;
+        left += 1;
+        snap(13, `height[${oldL}] (${height[oldL]}) <= hLeft (${hLeft}), so advance left -> ${left}.`, {
+          hLeft, hRight, width, area,
+          activeContainer: [containerL, containerR, waterH],
+          skippedIdx: oldL
+        });
+      }
+    } else {
+      area = width * hRight;
+      snap(15, `hRight (${hRight}) < hLeft (${hLeft}): area = ${width} * ${hRight} = ${area}. Now skip right bars <= ${hRight}.`, {
+        hLeft, hRight, width, area,
+        activeContainer: [containerL, containerR, waterH]
+      });
+      while (left < right && height[right] <= hRight) {
+        const oldR = right;
+        right -= 1;
+        snap(17, `height[${oldR}] (${height[oldR]}) <= hRight (${hRight}), so decrement right -> ${right}.`, {
+          hLeft, hRight, width, area,
+          activeContainer: [containerL, containerR, waterH],
+          skippedIdx: oldR
+        });
+      }
+    }
+
+    if (area > maxWaterArea) {
+      maxWaterArea = area;
+      bestPair = [containerL, containerR, waterH];
+      snap(20, `area (${area}) > maxWaterArea: update maxWaterArea = ${maxWaterArea} using [${containerL}, ${containerR}].`, {
+        hLeft, hRight, width, area,
+        activeContainer: [containerL, containerR, waterH]
+      });
+    } else {
+      snap(19, `area (${area}) <= maxWaterArea (${maxWaterArea}); best remains ${maxWaterArea}.`, {
+        hLeft, hRight, width, area
+      });
+    }
+  }
+
+  snap(22, `Loop complete (left = ${left} == right = ${right}). Return maxWaterArea = ${maxWaterArea}.`);
+  return steps;
+}
+
+let steps = [];
+let stepIdx = 0;
+let timer = null;
+
+const presetSelect = document.getElementById("presetSelect");
+const btnReset = document.getElementById("btnReset");
+const btnPrev = document.getElementById("btnPrev");
+const btnPlay = document.getElementById("btnPlay");
+const btnNext = document.getElementById("btnNext");
+const speedSlider = document.getElementById("speedSlider");
+const speedLabel = document.getElementById("speedLabel");
+const stepCounter = document.getElementById("stepCounter");
+const chartSvg = document.getElementById("chartSvg");
+const explainBox = document.getElementById("explainBox");
+const varsGrid = document.getElementById("varsGrid");
+const codePanel = document.getElementById("codePanel");
+
+PRESETS.forEach((p, idx) => {
+  const opt = document.createElement("option");
+  opt.value = idx;
+  opt.textContent = p.label;
+  presetSelect.appendChild(opt);
+});
+
+function renderCode(activeLine) {
+  codePanel.innerHTML = CODE_LINES.map((line, i) => {
+    const ln = i + 1;
+    const cls = ln === activeLine ? "code-line active" : "code-line";
+    return `<div class="${cls}"><span class="ln">${ln}</span><span>${escHtml(line) || " "}</span></div>`;
+  }).join("");
+}
+
+function render() {
+  const st = steps[stepIdx];
+  stepCounter.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+  btnPrev.disabled = stepIdx === 0;
+  btnNext.disabled = stepIdx === steps.length - 1;
+  btnPlay.textContent = timer ? "Pause" : "Play";
+
+  const n = st.height.length;
+  const maxH = Math.max(...st.height, 1);
+  const W = 640, H = 270;
+  const padL = 36, padR = 36, padT = 28, padB = 46;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const stepX = n > 1 ? plotW / (n - 1) : plotW / 2;
+  const xPos = i => n > 1 ? padL + i * stepX : padL + plotW / 2;
+  const yPos = h => padT + plotH - (h / maxH) * plotH;
+  const baseY = padT + plotH;
+
+  let svg = `<line x1="${padL - 14}" y1="${baseY}" x2="${W - padR + 14}" y2="${baseY}" stroke="#475569" stroke-width="2" />`;
+
+  if (st.bestPair) {
+    const [bl, br, bh] = st.bestPair;
+    const x1 = xPos(bl), x2 = xPos(br), yTop = yPos(bh);
+    svg += `<rect x="${x1}" y="${yTop}" width="${Math.max(x2 - x1, 2)}" height="${baseY - yTop}" fill="rgba(34,197,94,0.12)" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="5 4" />`;
+  }
+
+  if (st.activeContainer) {
+    const [al, ar, ah] = st.activeContainer;
+    const x1 = xPos(al), x2 = xPos(ar), yTop = yPos(ah);
+    svg += `<rect x="${x1}" y="${yTop}" width="${Math.max(x2 - x1, 2)}" height="${baseY - yTop}" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1.5" />`;
+  }
+
+  const barW = Math.min(20, Math.max(8, stepX * 0.32));
+  st.height.forEach((h, i) => {
+    const x = xPos(i);
+    const y = yPos(h);
+    const isL = i === st.left;
+    const isR = i === st.right;
+    const isSkip = i === st.skippedIdx;
+    let fill = "#475569";
+    if (isL || isR) fill = "#f59e0b";
+    else if (isSkip) fill = "#64748b";
+    else if (st.bestPair && (i === st.bestPair[0] || i === st.bestPair[1])) fill = "#22c55e";
+
+    svg += `<rect x="${x - barW / 2}" y="${y}" width="${barW}" height="${Math.max(baseY - y, 2)}" rx="3" fill="${fill}" />`;
+    svg += `<text x="${x}" y="${y - 6}" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="11">${h}</text>`;
+    svg += `<text x="${x}" y="${baseY + 16}" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, monospace" font-size="11">${i}</text>`;
+
+    if (isL && isR) {
+      svg += `<text x="${x}" y="${baseY + 34}" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">L=R</text>`;
+    } else if (isL) {
+      svg += `<text x="${x}" y="${baseY + 34}" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">left</text>`;
+    } else if (isR) {
+      svg += `<text x="${x}" y="${baseY + 34}" text-anchor="middle" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="11" font-weight="700">right</text>`;
+    }
+  });
+
+  chartSvg.innerHTML = svg;
+  explainBox.textContent = st.explain;
+
+  const vars = [
+    ["left", st.left],
+    ["right", st.right],
+    ["hLeft", st.hLeft === null ? "-" : st.hLeft],
+    ["hRight", st.hRight === null ? "-" : st.hRight],
+    ["width", st.width === null ? "-" : st.width],
+    ["area", st.area === null ? "-" : st.area],
+    ["maxWaterArea", st.maxWaterArea]
+  ];
+  varsGrid.innerHTML = vars.map(([k, v]) =>
+    `<div class="var-card"><div class="var-name">${escHtml(k)}</div><div class="var-val">${escHtml(v)}</div></div>`
+  ).join("");
+
+  renderCode(st.line);
+}
+
+function stopPlay() {
+  if (timer) { clearInterval(timer); timer = null; }
+  btnPlay.textContent = "Play";
+}
+
+function togglePlay() {
+  if (timer) { stopPlay(); return; }
+  if (stepIdx >= steps.length - 1) stepIdx = 0;
+  timer = setInterval(() => {
+    if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+    else stopPlay();
+  }, Number(speedSlider.value));
+  render();
+}
+
+function loadPreset(idx) {
+  stopPlay();
+  steps = buildSteps(PRESETS[idx].height);
+  stepIdx = 0;
+  render();
+}
+
+presetSelect.addEventListener("change", e => loadPreset(Number(e.target.value)));
+btnReset.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+btnPrev.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+btnNext.addEventListener("click", () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } });
+btnPlay.addEventListener("click", togglePlay);
+speedSlider.addEventListener("input", () => {
+  speedLabel.textContent = `${speedSlider.value}ms`;
+  if (timer) { stopPlay(); togglePlay(); }
+});
+
+loadPreset(0);
+</script>
+</body>
+</html>

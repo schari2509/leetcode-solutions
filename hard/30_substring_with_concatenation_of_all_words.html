@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>30. Substring with Concatenation of All Words — Algorithm Visualizer</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-2: #162032;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --active: #38bdf8;
+    --matched: #34d399;
+    --popped: #fb7185;
+    --warn: #fbbf24;
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  header.header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+  .badge { font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-hard { background: rgba(251, 113, 133, 0.15); color: var(--popped); border: 1px solid rgba(251, 113, 133, 0.45); }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 8px; }
+  .pill strong { color: var(--text); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .preset-group, .btn-group, .speed-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .label-sm { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  button {
+    font-family: var(--sans); font-size: 0.84rem; font-weight: 600; color: var(--text);
+    background: var(--bg); border: 1px solid var(--border); padding: 7px 13px; border-radius: 8px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--active); color: var(--active); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.16); border-color: var(--active); color: var(--active); }
+  button.preset-btn.active { background: rgba(167, 139, 250, 0.18); border-color: var(--purple); color: var(--purple); }
+  input[type="range"] { accent-color: var(--active); cursor: pointer; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); min-width: 92px; text-align: right; }
+
+  .main-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1020px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; margin: 0 0 10px 0; }
+
+  .offset-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .offset-tab {
+    font-family: var(--mono); font-size: 0.78rem; padding: 4px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+  }
+  .offset-tab.active { border-color: var(--purple); background: rgba(167, 139, 250, 0.16); color: var(--purple); font-weight: 700; }
+
+  .tape-scroll { overflow-x: auto; padding: 14px 4px 10px; }
+  .char-tape { display: inline-flex; gap: 4px; position: relative; }
+  .ch-box {
+    width: 30px; height: 46px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-family: var(--mono); position: relative; flex-shrink: 0;
+  }
+  .ch-box .idx { font-size: 0.62rem; color: var(--muted); line-height: 1; }
+  .ch-box .ch { font-size: 0.98rem; font-weight: 700; }
+  .ch-box.in-win { border-color: var(--active); background: rgba(56, 189, 248, 0.12); }
+  .ch-box.cur-sub { border-color: var(--warn); background: rgba(251, 191, 36, 0.16); }
+  .ch-box.bad-sub { border-color: var(--popped); background: rgba(251, 113, 133, 0.16); }
+  .ch-box.matched-hit { border-color: var(--matched); background: rgba(52, 211, 153, 0.16); }
+  .ch-box.word-start { box-shadow: inset 2px 0 0 rgba(167, 139, 250, 0.55); }
+  .ptr-pin {
+    position: absolute; top: -13px; font-family: var(--mono); font-size: 0.62rem; font-weight: 700;
+    padding: 0 5px; border-radius: 4px; color: #0f172a; white-space: nowrap;
+  }
+
+  .maps-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 620px) { .maps-split { grid-template-columns: 1fr; } }
+  .sub-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .freq-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .freq-pill {
+    font-family: var(--mono); font-size: 0.8rem; padding: 4px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--card-2);
+  }
+  .freq-pill.ok { border-color: var(--matched); background: rgba(52, 211, 153, 0.12); color: var(--matched); }
+  .freq-pill.over { border-color: var(--popped); background: rgba(251, 113, 133, 0.14); color: var(--popped); }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .var-item {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 0.8rem; gap: 8px;
+  }
+  .var-name { color: var(--purple); }
+  .var-val { color: var(--text); font-weight: 700; text-align: right; word-break: break-all; }
+
+  .explain-box {
+    background: var(--card-2); border-left: 3px solid var(--active);
+    padding: 12px 14px; border-radius: 8px; font-size: 0.92rem; min-height: 62px;
+  }
+  .code-panel {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    overflow-x: auto; padding: 10px 0; font-family: var(--mono); font-size: 0.73rem; max-height: 410px; overflow-y: auto;
+  }
+  .code-line { display: flex; padding: 1.5px 12px; white-space: pre; border-left: 3px solid transparent; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--active); }
+  .ln { width: 28px; color: #64748b; user-select: none; flex-shrink: 0; }
+  .lc { color: #e2e8f0; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="card header">
+    <div class="title-wrap">
+      <h1>30. Substring with Concatenation of All Words</h1>
+      <span class="badge badge-hard">Hard</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(N &middot; wordLen)</strong></span>
+      <span class="pill">Space: <strong>O(M &middot; wordLen)</strong></span>
+    </div>
+  </header>
+
+  <section class="card controls-bar">
+    <div class="preset-group" id="presets"></div>
+    <div class="btn-group">
+      <button id="btn-reset">Reset</button>
+      <button id="btn-prev">Prev</button>
+      <button id="btn-play" class="primary">Play</button>
+      <button id="btn-next">Next</button>
+    </div>
+    <div class="speed-group">
+      <span class="label-sm">Speed</span>
+      <input type="range" id="speed-slider" min="150" max="1500" step="50" value="700" />
+      <span class="step-counter" id="step-counter">Step 1 / 1</span>
+    </div>
+  </section>
+
+  <div class="main-grid">
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <section class="card">
+        <h2 class="section-title">Word-Aligned Sliding Window (offset &isin; 0 .. wordLen - 1)</h2>
+        <div class="offset-tabs" id="offset-tabs"></div>
+        <div class="tape-scroll"><div class="char-tape" id="char-tape"></div></div>
+
+        <div class="maps-split">
+          <div class="sub-panel">
+            <h3 class="section-title" style="margin-bottom:8px;">wordsCount (Target)</h3>
+            <div class="freq-list" id="words-count"></div>
+          </div>
+          <div class="sub-panel">
+            <h3 class="section-title" style="margin-bottom:8px;">windowCount (Live Window)</h3>
+            <div class="freq-list" id="window-count"></div>
+          </div>
+        </div>
+
+        <div class="legend">
+          <span><i class="dot" style="background:var(--active)"></i>Window [left .. right)</span>
+          <span><i class="dot" style="background:var(--warn)"></i>Current chunk sub</span>
+          <span><i class="dot" style="background:var(--popped)"></i>Invalid / excess word</span>
+          <span><i class="dot" style="background:var(--matched)"></i>Matched concatenation</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Step Explanation</h2>
+        <div class="explain-box" id="explain-box"></div>
+      </section>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <section class="card">
+        <h2 class="section-title">Live State Inspector</h2>
+        <div class="vars-grid" id="vars-grid"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Python Implementation (30_substring_with_concatenation_of_all_words.py)</h2>
+        <div class="code-panel" id="code-panel"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const CODE_LINES = [
+    "class Solution:",
+    "    def findSubstring(self, s: str, words: List[str]) -> List[int]:",
+    "        numWords = len(words)",
+    "        wordLen = len(words[0])",
+    "        totalLen = numWords * wordLen",
+    "        indices = []",
+    "        if len(s) < totalLen:",
+    "            return indices",
+    "        wordsCount = Counter(words)",
+    "        for offset in range(wordLen):",
+    "            left, right = offset, offset",
+    "            windowCount = defaultdict(int)",
+    "            count = 0",
+    "            while right + wordLen <= len(s):",
+    "                sub = s[right : right + wordLen]",
+    "                right += wordLen",
+    "                if sub in wordsCount:",
+    "                    windowCount[sub] += 1",
+    "                    count += 1",
+    "                    while windowCount[sub] > wordsCount[sub]:",
+    "                        leftWord = s[left : left + wordLen]",
+    "                        windowCount[leftWord] -= 1",
+    "                        left += wordLen",
+    "                        count -= 1",
+    "                    if count == numWords:",
+    "                        indices.append(left)",
+    "                        firstWord = s[left : left + wordLen]",
+    "                        windowCount[firstWord] -= 1",
+    "                        left += wordLen",
+    "                        count -= 1",
+    "                else:",
+    "                    count = 0; left = right; windowCount.clear()",
+    "        return indices"
+  ];
+
+  const PRESETS = [
+    { label: 'Example 1: "barfoothefoobarman"', s: 'barfoothefoobarman', words: ['foo', 'bar'] },
+    { label: 'Example 2: Excess Duplicates', s: 'wordgoodgoodgoodbestword', words: ['word', 'good', 'best', 'word'] },
+    { label: 'Edge: Offset=1 Alignment ("afoobar")', s: 'afoobar', words: ['foo', 'bar'] }
+  ];
+
+  function buildSteps(s, words) {
+    const numWords = words.length;
+    const wordLen = words[0].length;
+    const totalLen = numWords * wordLen;
+    const indices = [];
+    const wordsCount = {};
+    words.forEach(w => { wordsCount[w] = (wordsCount[w] || 0) + 1; });
+
+    const steps = [];
+    let offset = 0, left = 0, right = 0, count = 0;
+    let windowCount = {};
+
+    const snap = (extra) => ({
+      s, words, numWords, wordLen, totalLen,
+      indices: [...indices],
+      wordsCount: { ...wordsCount },
+      windowCount: { ...windowCount },
+      offset, left, right, count,
+      sub: null, subStart: -1, subEnd: -1,
+      badSub: false, matchedRange: null,
+      activeLines: [],
+      ...extra
+    });
+
+    steps.push(snap({
+      activeLines: [3, 4, 5, 6, 9],
+      explain: `numWords = ${numWords}, wordLen = ${wordLen}, totalLen = ${totalLen}. Target wordsCount built.`
+    }));
+
+    if (s.length < totalLen) {
+      steps.push(snap({
+        activeLines: [7, 8],
+        explain: `len(s) (${s.length}) < totalLen (${totalLen}), return [].`
+      }));
+      return steps;
+    }
+
+    for (offset = 0; offset < wordLen; offset++) {
+      left = offset;
+      right = offset;
+      windowCount = {};
+      count = 0;
+
+      steps.push(snap({
+        activeLines: [10, 11, 12, 13],
+        explain: `Start pass for offset = ${offset}: left = ${left}, right = ${right}, windowCount = {}, count = 0.`
+      }));
+
+      while (right + wordLen <= s.length) {
+        const subStart = right;
+        const sub = s.slice(right, right + wordLen);
+        right += wordLen;
+
+        if (Object.prototype.hasOwnProperty.call(wordsCount, sub)) {
+          windowCount[sub] = (windowCount[sub] || 0) + 1;
+          count += 1;
+          steps.push(snap({
+            sub, subStart, subEnd: right,
+            activeLines: [14, 15, 16, 17, 18, 19],
+            explain: `Read sub = "${sub}" at [${subStart}:${right}]. Valid word! windowCount["${sub}"] = ${windowCount[sub]}, count = ${count}.`
+          }));
+
+          while (windowCount[sub] > wordsCount[sub]) {
+            const leftWord = s.slice(left, left + wordLen);
+            windowCount[leftWord] -= 1;
+            if (windowCount[leftWord] === 0) delete windowCount[leftWord];
+            left += wordLen;
+            count -= 1;
+            steps.push(snap({
+              sub, subStart, subEnd: right, badSub: true,
+              activeLines: [20, 21, 22, 23, 24],
+              explain: `Too many "${sub}" (exceeds wordsCount=${wordsCount[sub]}). Shrink leftWord = "${leftWord}", advance left to ${left}, count = ${count}.`
+            }));
+          }
+
+          if (count === numWords) {
+            const matchLeft = left;
+            indices.push(matchLeft);
+            steps.push(snap({
+              sub, subStart, subEnd: right,
+              matchedRange: [matchLeft, matchLeft + totalLen],
+              activeLines: [25, 26],
+              explain: `count == numWords (${numWords})! Valid concatenation at index ${matchLeft}: "${s.slice(matchLeft, matchLeft + totalLen)}". Append ${matchLeft} to indices.`
+            }));
+
+            const firstWord = s.slice(left, left + wordLen);
+            windowCount[firstWord] -= 1;
+            if (windowCount[firstWord] === 0) delete windowCount[firstWord];
+            left += wordLen;
+            count -= 1;
+            steps.push(snap({
+              sub, subStart, subEnd: right,
+              activeLines: [27, 28, 29, 30],
+              explain: `Slide window forward: drop firstWord = "${firstWord}", advance left to ${left}, count = ${count}.`
+            }));
+          }
+        } else {
+          count = 0;
+          left = right;
+          windowCount = {};
+          steps.push(snap({
+            sub, subStart, subEnd: right, badSub: true,
+            activeLines: [15, 16, 31, 32],
+            explain: `Read sub = "${sub}" at [${subStart}:${right}] — NOT in wordsCount. Reset count = 0, left = right (${left}), clear windowCount.`
+          }));
+        }
+      }
+    }
+
+    steps.push(snap({
+      done: true,
+      activeLines: [33],
+      explain: `All ${wordLen} offsets checked. Return indices = [${indices.join(', ')}].`
+    }));
+
+    return steps;
+  }
+
+  let presetIdx = 0;
+  let steps = buildSteps(PRESETS[0].s, PRESETS[0].words);
+  let stepIdx = 0;
+  let timer = null;
+
+  const $presets = document.getElementById('presets');
+  const $offsetTabs = document.getElementById('offset-tabs');
+  const $tape = document.getElementById('char-tape');
+  const $wordsCount = document.getElementById('words-count');
+  const $windowCount = document.getElementById('window-count');
+  const $vars = document.getElementById('vars-grid');
+  const $explain = document.getElementById('explain-box');
+  const $code = document.getElementById('code-panel');
+  const $counter = document.getElementById('step-counter');
+  const $btnReset = document.getElementById('btn-reset');
+  const $btnPrev = document.getElementById('btn-prev');
+  const $btnPlay = document.getElementById('btn-play');
+  const $btnNext = document.getElementById('btn-next');
+  const $speed = document.getElementById('speed-slider');
+
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  function renderPresets() {
+    $presets.innerHTML = '<span class="label-sm">Preset</span>';
+    PRESETS.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.className = 'preset-btn' + (i === presetIdx ? ' active' : '');
+      b.textContent = p.label;
+      b.onclick = () => {
+        stopPlay();
+        presetIdx = i;
+        steps = buildSteps(PRESETS[i].s, PRESETS[i].words);
+        stepIdx = 0;
+        renderPresets();
+        render();
+      };
+      $presets.appendChild(b);
+    });
+  }
+
+  function render() {
+    const st = steps[stepIdx];
+
+    // Offset tabs
+    let tabsHtml = '';
+    for (let o = 0; o < st.wordLen; o++) {
+      tabsHtml += `<span class="offset-tab${o === st.offset && !st.done ? ' active' : ''}">offset=${o}</span>`;
+    }
+    $offsetTabs.innerHTML = tabsHtml;
+
+    // Char tape
+    let tapeHtml = '';
+    for (let i = 0; i < st.s.length; i++) {
+      let cls = 'ch-box';
+      if ((i - st.offset) >= 0 && (i - st.offset) % st.wordLen === 0) cls += ' word-start';
+      if (st.matchedRange && i >= st.matchedRange[0] && i < st.matchedRange[1]) cls += ' matched-hit';
+      else if (i >= st.subStart && i < st.subEnd) cls += st.badSub ? ' bad-sub' : ' cur-sub';
+      else if (i >= st.left && i < st.right) cls += ' in-win';
+
+      let pin = '';
+      if (i === st.left && i === st.right) pin = `<span class="ptr-pin" style="background:var(--purple)">L=R</span>`;
+      else if (i === st.left) pin = `<span class="ptr-pin" style="background:var(--active)">L</span>`;
+      else if (i === st.right) pin = `<span class="ptr-pin" style="background:var(--warn)">R</span>`;
+
+      tapeHtml += `<div class="${cls}">${pin}<span class="idx">${i}</span><span class="ch">${esc(st.s[i])}</span></div>`;
+    }
+    // End sentinel for R == len(s)
+    if (st.right === st.s.length) {
+      tapeHtml += `<div class="ch-box" style="border-style:dashed;opacity:0.65"><span class="ptr-pin" style="background:var(--warn)">R</span><span class="idx">${st.s.length}</span><span class="ch">end</span></div>`;
+    }
+    $tape.innerHTML = tapeHtml;
+
+    // Maps
+    $wordsCount.innerHTML = Object.entries(st.wordsCount)
+      .map(([w, c]) => `<span class="freq-pill">"${esc(w)}": ${c}</span>`).join('');
+
+    const winEntries = Object.entries(st.windowCount);
+    $windowCount.innerHTML = winEntries.length
+      ? winEntries.map(([w, c]) => {
+          const target = st.wordsCount[w] || 0;
+          const cls = c > target ? 'freq-pill over' : c === target ? 'freq-pill ok' : 'freq-pill';
+          return `<span class="${cls}">"${esc(w)}": ${c}/${target}</span>`;
+        }).join('')
+      : '<span style="color:var(--muted);font-family:var(--mono);font-size:0.8rem;">{ }</span>';
+
+    const vars = [
+      ['offset', st.offset],
+      ['left / right', `${st.left} / ${st.right}`],
+      ['sub', st.sub !== null ? `"${st.sub}"` : 'None'],
+      ['count / numWords', `${st.count} / ${st.numWords}`],
+      ['wordLen / totalLen', `${st.wordLen} / ${st.totalLen}`],
+      ['indices', `[${st.indices.join(', ')}]`]
+    ];
+    $vars.innerHTML = vars.map(([k, v]) =>
+      `<div class="var-item"><span class="var-name">${esc(k)}</span><span class="var-val">${esc(v)}</span></div>`
+    ).join('');
+
+    $explain.textContent = st.explain;
+    $code.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      return `<div class="code-line${st.activeLines.includes(ln) ? ' active' : ''}"><span class="ln">${ln}</span><span class="lc">${esc(line)}</span></div>`;
+    }).join('');
+
+    $counter.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+    $btnReset.disabled = stepIdx === 0;
+    $btnPrev.disabled = stepIdx === 0;
+    $btnNext.disabled = stepIdx === steps.length - 1;
+    $btnPlay.textContent = timer ? 'Pause' : 'Play';
+  }
+
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; render(); } }
+  function togglePlay() {
+    if (timer) stopPlay();
+    else {
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      timer = setInterval(() => {
+        if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+        else stopPlay();
+      }, Number($speed.value));
+      render();
+    }
+  }
+
+  $btnReset.onclick = () => { stopPlay(); stepIdx = 0; render(); };
+  $btnPrev.onclick = () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } };
+  $btnNext.onclick = () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } };
+  $btnPlay.onclick = togglePlay;
+  $speed.oninput = () => { if (timer) { stopPlay(); togglePlay(); } };
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight') $btnNext.click();
+    else if (e.key === 'ArrowLeft') $btnPrev.click();
+    else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'r' || e.key === 'R') $btnReset.click();
+  });
+
+  renderPresets();
+  render();
+})();
+</script>
+</body>
+</html>

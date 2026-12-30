@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>43. Multiply Strings — Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --inset: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #f87171;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px;
+  }
+  .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title-row h1 { font-size: 1.35rem; font-weight: 700; }
+  .badge-med {
+    font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase;
+    background: rgba(251, 191, 36, 0.15); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; padding: 4px 10px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill strong { color: var(--sky); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    font-family: inherit; font-size: 0.85rem; background: var(--inset); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--sky); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--sky); color: var(--sky); font-weight: 600; }
+  input[type="range"] { accent-color: var(--sky); cursor: pointer; }
+  .step-counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem; padding: 6px 12px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border);
+  }
+
+  .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .section-title {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .stage-block {
+    background: var(--inset); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  }
+  .stage-block:last-child { margin-bottom: 0; }
+  .sub-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; color: var(--muted); margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .strings-row { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; justify-content: center; padding: 10px 0; }
+  .str-group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .str-title {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem; color: var(--muted);
+  }
+  .digit-strip { display: flex; gap: 8px; padding-top: 20px; }
+  .d-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .d-ptr {
+    position: absolute; top: -22px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+  }
+  .ptr-i { background: rgba(56, 189, 248, 0.2); color: var(--sky); border: 1px solid var(--sky); }
+  .ptr-j { background: rgba(167, 139, 250, 0.2); color: var(--violet); border: 1px solid var(--violet); }
+  .ptr-pos { background: rgba(52, 211, 153, 0.2); color: var(--emerald); border: 1px solid var(--emerald); }
+  .ptr-carry { background: rgba(251, 191, 36, 0.2); color: var(--amber); border: 1px solid var(--amber); }
+  .ptr-start { background: rgba(248, 113, 113, 0.2); color: var(--rose); border: 1px solid var(--rose); }
+
+  .d-box {
+    width: 46px; height: 48px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.15rem; font-weight: 700;
+    background: var(--card); border: 2px solid var(--border); transition: all 0.2s ease;
+  }
+  .d-box.act-i { border-color: var(--sky); background: rgba(56, 189, 248, 0.16); color: var(--sky); }
+  .d-box.act-j { border-color: var(--violet); background: rgba(167, 139, 250, 0.16); color: var(--violet); }
+  .d-box.pos-rem { border-color: var(--emerald); background: rgba(52, 211, 153, 0.16); color: var(--emerald); }
+  .d-box.pos-carry { border-color: var(--amber); background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+  .d-box.lead-zero { opacity: 0.4; border-style: dashed; }
+  .d-box.final-dig { border-color: var(--emerald); background: rgba(52, 211, 153, 0.12); color: var(--emerald); }
+  .d-idx { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.7rem; color: var(--muted); }
+
+  .math-box {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.92rem; padding: 10px; border-radius: 8px;
+    background: var(--card); border: 1px solid var(--border);
+  }
+  .math-chip { padding: 4px 10px; border-radius: 6px; background: var(--inset); border: 1px solid var(--border); }
+
+  .explain-box {
+    font-size: 0.94rem; line-height: 1.6; color: var(--text);
+    background: var(--inset); border-left: 3px solid var(--sky);
+    padding: 12px 14px; border-radius: 0 8px 8px 0;
+  }
+  .explain-box.done { border-left-color: var(--emerald); }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .var-card { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .var-card.wide { grid-column: span 2; }
+  .var-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86rem; font-weight: 600; color: var(--sky); margin-top: 2px; word-break: break-word; }
+
+  .code-wrap {
+    background: var(--inset); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem;
+  }
+  .code-line { display: flex; padding: 2px 10px; border-left: 3px solid transparent; white-space: pre; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+  .ln { width: 28px; color: #475569; user-select: none; flex-shrink: 0; }
+  .code-text { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>43. Multiply Strings</h1>
+      <span class="badge-med">Medium</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(m * n)</strong></span>
+      <span class="pill">Space: <strong>O(m + n)</strong></span>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="control-group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <label for="speedRange">Speed:</label>
+        <input id="speedRange" type="range" min="100" max="1500" step="50" value="650">
+        <span id="speedLabel" class="pill">650ms</span>
+      </div>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>Grade-School Digit Array Multiplication</span>
+          <span id="dimSummary" class="pill">m = 3, n = 3</span>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>Input Strings (iterated right-to-left)</span><span id="ordBadge">zeroOrd = 48</span></div>
+          <div class="strings-row">
+            <div class="str-group">
+              <div class="str-title">num1</div>
+              <div id="num1Strip" class="digit-strip"></div>
+            </div>
+            <div style="font-size:1.5rem;color:var(--muted);padding-top:18px;">&times;</div>
+            <div class="str-group">
+              <div class="str-title">num2</div>
+              <div id="num2Strip" class="digit-strip"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>Active Arithmetic Step</span><span id="posBadge">i + j, i + j + 1</span></div>
+          <div id="mathBox" class="math-box"></div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label">
+            <span>digits array (length m + n)</span>
+            <span id="outputBadge">output: —</span>
+          </div>
+          <div id="digitsStrip" class="digit-strip" style="justify-content:center;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div id="explainBox" class="explain-box"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live Variable Inspector</div>
+        <div id="varsGrid" class="vars-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Solution (43_multiply_strings.py)</div>
+        <div id="codePanel" class="code-wrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PY_CODE = [
+    "class Solution:",
+    "    def multiply(self, num1: str, num2: str) -> str:",
+    "        if num1 == \"0\" or num2 == \"0\":",
+    "            return \"0\"",
+    "",
+    "        m, n = len(num1), len(num2)",
+    "        digits = [0] * (m + n)",
+    "        zeroOrd = ord(\"0\")",
+    "",
+    "        for i in range(m - 1, -1, -1):",
+    "            d1 = ord(num1[i]) - zeroOrd",
+    "            for j in range(n - 1, -1, -1):",
+    "                product = d1 * (ord(num2[j]) - zeroOrd)",
+    "                total = product + digits[i + j + 1]",
+    "                digits[i + j + 1] = total % 10",
+    "                digits[i + j] += total // 10",
+    "",
+    "        startIndex = 0",
+    "        while startIndex < len(digits) and digits[startIndex] == 0:",
+    "            startIndex += 1",
+    "",
+    "        return \"\".join(chr(dig + zeroOrd) for dig in digits[startIndex:])"
+  ];
+
+  const PRESETS = [
+    { name: 'Example 2: num1 = "123", num2 = "456"', num1: "123", num2: "456" },
+    { name: 'Example 1: num1 = "2", num2 = "3"', num1: "2", num2: "3" },
+    { name: 'Edge Case (Zero): num1 = "905", num2 = "0"', num1: "905", num2: "0" }
+  ];
+
+  function buildSteps(num1, num2) {
+    const steps = [];
+    const m = num1.length;
+    const n = num2.length;
+    const zeroOrd = 48;
+
+    if (num1 === "0" || num2 === "0") {
+      steps.push({
+        num1, num2, m, n, zeroOrd,
+        digits: [], i: null, j: null, d1: null, d2: null,
+        product: null, total: null, startIndex: null,
+        output: null, activeLine: 3, tone: "normal",
+        mathText: `Check base case: num1 == "0" or num2 == "0"`,
+        explanation: `Inspect inputs num1 = "${num1}" and num2 = "${num2}". Since one input is "0", the base-case condition is True.`
+      });
+      steps.push({
+        num1, num2, m, n, zeroOrd,
+        digits: [], i: null, j: null, d1: null, d2: null,
+        product: null, total: null, startIndex: null,
+        output: "0", activeLine: 4, tone: "done",
+        mathText: 'num1 == "0" or num2 == "0" -> immediate return "0"',
+        explanation: `Return "0" immediately without allocating the digits array.`
+      });
+      return steps;
+    }
+
+    const digits = new Array(m + n).fill(0);
+    steps.push({
+      num1, num2, m, n, zeroOrd,
+      digits: [...digits], i: null, j: null, d1: null, d2: null,
+      product: null, total: null, startIndex: null,
+      output: null, activeLine: 7, tone: "normal",
+      mathText: `Allocate digits = [0] * (${m} + ${n})`,
+      explanation: `Initialize m = ${m}, n = ${n}, and digits = [${digits.join(", ")}] of length ${m + n}.`
+    });
+
+    for (let i = m - 1; i >= 0; i--) {
+      const d1 = num1.charCodeAt(i) - zeroOrd;
+      steps.push({
+        num1, num2, m, n, zeroOrd,
+        digits: [...digits], i, j: null, d1, d2: null,
+        product: null, total: null, startIndex: null,
+        output: null, activeLine: 11, tone: "normal",
+        mathText: `d1 = ord('${num1[i]}') - 48 = ${d1}`,
+        explanation: `Outer loop i = ${i}: extract d1 = ${d1} from num1[${i}].`
+      });
+
+      for (let j = n - 1; j >= 0; j--) {
+        const d2 = num2.charCodeAt(j) - zeroOrd;
+        const product = d1 * d2;
+        const prevRem = digits[i + j + 1];
+        const total = product + prevRem;
+
+        steps.push({
+          num1, num2, m, n, zeroOrd,
+          digits: [...digits], i, j, d1, d2,
+          product, total, startIndex: null,
+          output: null, activeLine: 14, tone: "normal",
+          mathText: `product = ${d1} * ${d2} = ${product} | total = ${product} + digits[${i + j + 1}](${prevRem}) = ${total}`,
+          explanation: `Inner loop j = ${j}: d2 = ${d2}. Multiply ${d1} * ${d2} = ${product}, add existing digits[${i + j + 1}] = ${prevRem} -> total = ${total}.`
+        });
+
+        digits[i + j + 1] = total % 10;
+        digits[i + j] += Math.floor(total / 10);
+
+        steps.push({
+          num1, num2, m, n, zeroOrd,
+          digits: [...digits], i, j, d1, d2,
+          product, total, startIndex: null,
+          output: null, activeLine: 16, tone: "normal",
+          mathText: `digits[${i + j + 1}] = ${total} % 10 = ${total % 10} | digits[${i + j}] += ${total} // 10 (${Math.floor(total / 10)})`,
+          explanation: `Store ones digit ${total % 10} at digits[${i + j + 1}] and add carry ${Math.floor(total / 10)} into digits[${i + j}] (now ${digits[i + j]}).`
+        });
+      }
+    }
+
+    let startIndex = 0;
+    while (startIndex < digits.length && digits[startIndex] === 0) {
+      steps.push({
+        num1, num2, m, n, zeroOrd,
+        digits: [...digits], i: null, j: null, d1: null, d2: null,
+        product: null, total: null, startIndex,
+        output: null, activeLine: 20, tone: "normal",
+        mathText: `digits[${startIndex}] == 0 -> skip leading zero, startIndex += 1`,
+        explanation: `Leading-zero scan: digits[${startIndex}] is 0, advance startIndex to ${startIndex + 1}.`
+      });
+      startIndex++;
+    }
+
+    const output = digits.slice(startIndex).join("");
+    steps.push({
+      num1, num2, m, n, zeroOrd,
+      digits: [...digits], i: null, j: null, d1: null, d2: null,
+      product: null, total: null, startIndex,
+      output, activeLine: 22, tone: "done",
+      mathText: `"".join(digits[${startIndex}:]) -> "${output}"`,
+      explanation: `First non-zero digit at startIndex = ${startIndex}. Join digits[${startIndex}:] to return "${output}".`
+    });
+
+    return steps;
+  }
+
+  let steps = [];
+  let idx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const btnReset = document.getElementById("btnReset");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnNext = document.getElementById("btnNext");
+  const speedRange = document.getElementById("speedRange");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+
+  PRESETS.forEach((p, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = p.name;
+    presetSelect.appendChild(opt);
+  });
+
+  function renderCode(activeLine) {
+    const panel = document.getElementById("codePanel");
+    panel.innerHTML = "";
+    PY_CODE.forEach((line, n) => {
+      const ln = n + 1;
+      const row = document.createElement("div");
+      row.className = "code-line" + (ln === activeLine ? " active" : "");
+      const num = document.createElement("span");
+      num.className = "ln";
+      num.textContent = String(ln).padStart(2, " ");
+      const txt = document.createElement("span");
+      txt.className = "code-text";
+      txt.textContent = line || " ";
+      row.appendChild(num);
+      row.appendChild(txt);
+      panel.appendChild(row);
+    });
+  }
+
+  function render() {
+    const s = steps[idx];
+    stepCounter.textContent = `Step ${idx + 1} / ${steps.length}`;
+    btnPrev.disabled = idx === 0;
+    btnReset.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+
+    document.getElementById("dimSummary").textContent = `m = ${s.m}, n = ${s.n}`;
+
+    // num1
+    const n1El = document.getElementById("num1Strip");
+    n1El.innerHTML = "";
+    for (let k = 0; k < s.num1.length; k++) {
+      const w = document.createElement("div");
+      w.className = "d-wrap";
+      if (s.i === k) {
+        const p = document.createElement("span");
+        p.className = "d-ptr ptr-i";
+        p.textContent = `i=${k}`;
+        w.appendChild(p);
+      }
+      const b = document.createElement("div");
+      b.className = "d-box" + (s.i === k ? " act-i" : "");
+      b.textContent = s.num1[k];
+      w.appendChild(b);
+      const id = document.createElement("span");
+      id.className = "d-idx";
+      id.textContent = `[${k}]`;
+      w.appendChild(id);
+      n1El.appendChild(w);
+    }
+
+    // num2
+    const n2El = document.getElementById("num2Strip");
+    n2El.innerHTML = "";
+    for (let k = 0; k < s.num2.length; k++) {
+      const w = document.createElement("div");
+      w.className = "d-wrap";
+      if (s.j === k) {
+        const p = document.createElement("span");
+        p.className = "d-ptr ptr-j";
+        p.textContent = `j=${k}`;
+        w.appendChild(p);
+      }
+      const b = document.createElement("div");
+      b.className = "d-box" + (s.j === k ? " act-j" : "");
+      b.textContent = s.num2[k];
+      w.appendChild(b);
+      const id = document.createElement("span");
+      id.className = "d-idx";
+      id.textContent = `[${k}]`;
+      w.appendChild(id);
+      n2El.appendChild(w);
+    }
+
+    // math box
+    document.getElementById("posBadge").textContent =
+      s.i !== null && s.j !== null ? `carry idx = ${s.i + s.j}, rem idx = ${s.i + s.j + 1}` : "i + j, i + j + 1";
+    const mathBox = document.getElementById("mathBox");
+    mathBox.innerHTML = "";
+    const chip = document.createElement("span");
+    chip.className = "math-chip";
+    chip.textContent = s.mathText;
+    mathBox.appendChild(chip);
+
+    // digits array
+    document.getElementById("outputBadge").textContent = s.output !== null ? `output: "${s.output}"` : "output: —";
+    const digEl = document.getElementById("digitsStrip");
+    digEl.innerHTML = "";
+    if (s.digits.length === 0) {
+      const msg = document.createElement("span");
+      msg.style.color = "var(--emerald)";
+      msg.style.fontFamily = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      msg.textContent = 'Early return: "0"';
+      digEl.appendChild(msg);
+    } else {
+      const hasIJ = s.i !== null && s.j !== null;
+      const carryIdx = hasIJ ? s.i + s.j : -1;
+      const remIdx = hasIJ ? s.i + s.j + 1 : -1;
+      s.digits.forEach((val, k) => {
+        const w = document.createElement("div");
+        w.className = "d-wrap";
+        if (k === carryIdx) {
+          const p = document.createElement("span");
+          p.className = "d-ptr ptr-carry";
+          p.textContent = "i+j";
+          w.appendChild(p);
+        } else if (k === remIdx) {
+          const p = document.createElement("span");
+          p.className = "d-ptr ptr-pos";
+          p.textContent = "i+j+1";
+          w.appendChild(p);
+        } else if (s.startIndex === k) {
+          const p = document.createElement("span");
+          p.className = "d-ptr ptr-start";
+          p.textContent = "start";
+          w.appendChild(p);
+        }
+        const b = document.createElement("div");
+        let cls = "d-box";
+        if (k === carryIdx) cls += " pos-carry";
+        else if (k === remIdx) cls += " pos-rem";
+        else if (s.output !== null && k < s.startIndex) cls += " lead-zero";
+        else if (s.output !== null && k >= s.startIndex) cls += " final-dig";
+        b.className = cls;
+        b.textContent = String(val);
+        w.appendChild(b);
+        const id = document.createElement("span");
+        id.className = "d-idx";
+        id.textContent = `[${k}]`;
+        w.appendChild(id);
+        digEl.appendChild(w);
+      });
+    }
+
+    const exp = document.getElementById("explainBox");
+    exp.className = "explain-box" + (s.tone === "done" ? " done" : "");
+    exp.textContent = s.explanation;
+
+    const vars = [
+      { name: "m, n", val: `${s.m}, ${s.n}` },
+      { name: "zeroOrd", val: String(s.zeroOrd) },
+      { name: "i, d1", val: s.i === null ? "None" : `${s.i}, ${s.d1}` },
+      { name: "j, d2", val: s.j === null ? "None" : `${s.j}, ${s.d2}` },
+      { name: "product", val: s.product === null ? "None" : String(s.product) },
+      { name: "total", val: s.total === null ? "None" : String(s.total) },
+      { name: "startIndex", val: s.startIndex === null ? "None" : String(s.startIndex) },
+      { name: "return value", val: s.output === null ? "—" : `"${s.output}"` },
+      { name: "digits", val: `[${s.digits.join(", ")}]`, wide: true }
+    ];
+    const varsGrid = document.getElementById("varsGrid");
+    varsGrid.innerHTML = "";
+    vars.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "var-card" + (v.wide ? " wide" : "");
+      const n = document.createElement("div");
+      n.className = "var-name";
+      n.textContent = v.name;
+      const val = document.createElement("div");
+      val.className = "var-val";
+      val.textContent = v.val;
+      card.appendChild(n);
+      card.appendChild(val);
+      varsGrid.appendChild(card);
+    });
+
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() {
+    if (timer) { clearInterval(timer); timer = null; btnPlay.textContent = "Play"; }
+  }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (idx >= steps.length - 1) idx = 0;
+    btnPlay.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx < steps.length - 1) { idx++; render(); } else { stopPlay(); }
+    }, Number(speedRange.value));
+  }
+  function loadPreset(pIdx) {
+    stopPlay();
+    const p = PRESETS[pIdx];
+    steps = buildSteps(p.num1, p.num2);
+    idx = 0;
+    render();
+  }
+
+  presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+  btnReset.addEventListener("click", () => { stopPlay(); idx = 0; render(); });
+  btnPrev.addEventListener("click", () => { stopPlay(); if (idx > 0) { idx--; render(); } });
+  btnNext.addEventListener("click", () => { stopPlay(); if (idx < steps.length - 1) { idx++; render(); } });
+  btnPlay.addEventListener("click", togglePlay);
+  speedRange.addEventListener("input", () => {
+    speedLabel.textContent = `${speedRange.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  loadPreset(0);
+})();
+</script>
+</body>
+</html>

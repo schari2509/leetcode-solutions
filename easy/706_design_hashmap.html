@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>706. Design HashMap — Algorithm Visualizer</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-2: #162032;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --active: #38bdf8;
+    --matched: #34d399;
+    --popped: #fb7185;
+    --warn: #fbbf24;
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1260px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  header.header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.35rem; font-weight: 700; }
+  .badge { font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-easy { background: rgba(52, 211, 153, 0.15); color: var(--matched); border: 1px solid rgba(52, 211, 153, 0.4); }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 8px; }
+  .pill strong { color: var(--text); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .preset-group, .btn-group, .speed-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .label-sm { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  button {
+    font-family: var(--sans); font-size: 0.84rem; font-weight: 600; color: var(--text);
+    background: var(--bg); border: 1px solid var(--border); padding: 7px 13px; border-radius: 8px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--active); color: var(--active); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.16); border-color: var(--active); color: var(--active); }
+  button.preset-btn.active { background: rgba(167, 139, 250, 0.18); border-color: var(--purple); color: var(--purple); }
+  input[type="range"] { accent-color: var(--active); cursor: pointer; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); min-width: 92px; text-align: right; }
+
+  .main-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1000px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; margin: 0 0 10px 0; }
+
+  .ops-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .op-chip {
+    font-family: var(--mono); font-size: 0.78rem; padding: 5px 9px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+  }
+  .op-chip.done { border-color: #475569; color: var(--text); opacity: 0.75; }
+  .op-chip.current { border-color: var(--active); background: rgba(56, 189, 248, 0.16); color: var(--active); font-weight: 700; }
+
+  .buckets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+  .bucket-slot {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 10px; font-family: var(--mono); position: relative;
+  }
+  .bucket-slot .slot-idx { font-size: 0.7rem; color: var(--muted); display: flex; justify-content: space-between; }
+  .bucket-slot .slot-k { font-size: 0.9rem; font-weight: 700; margin-top: 4px; }
+  .bucket-slot .slot-v { font-size: 0.78rem; color: var(--muted); }
+  .bucket-slot.occupied { border-color: var(--matched); background: rgba(52, 211, 153, 0.09); }
+  .bucket-slot.occupied .slot-k { color: var(--matched); }
+  .bucket-slot.deleted { border-color: var(--popped); background: rgba(251, 113, 133, 0.1); }
+  .bucket-slot.deleted .slot-k { color: var(--popped); }
+  .bucket-slot.probed { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+  .bucket-slot.target { border-color: var(--active); background: rgba(56, 189, 248, 0.16); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+  .slot-badge {
+    font-size: 0.64rem; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+    background: var(--active); color: #0f172a;
+  }
+  .slot-badge.fd { background: var(--purple); color: #0f172a; }
+
+  .load-bar-wrap { margin-top: 12px; display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: 0.8rem; }
+  .load-track { flex: 1; height: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .load-fill { height: 100%; background: var(--active); transition: width 0.2s ease; }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .var-item {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 0.8rem; gap: 8px;
+  }
+  .var-name { color: var(--purple); }
+  .var-val { color: var(--text); font-weight: 700; text-align: right; }
+
+  .explain-box {
+    background: var(--card-2); border-left: 3px solid var(--active);
+    padding: 12px 14px; border-radius: 8px; font-size: 0.92rem; min-height: 64px;
+  }
+  .code-panel {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    overflow-x: auto; padding: 10px 0; font-family: var(--mono); font-size: 0.74rem; max-height: 410px; overflow-y: auto;
+  }
+  .code-line { display: flex; padding: 1.5px 12px; white-space: pre; border-left: 3px solid transparent; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--active); }
+  .ln { width: 28px; color: #64748b; user-select: none; flex-shrink: 0; }
+  .lc { color: #e2e8f0; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="card header">
+    <div class="title-wrap">
+      <h1>706. Design HashMap</h1>
+      <span class="badge badge-easy">Easy</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">put/get/remove: <strong>O(1)</strong> avg, O(N) worst</span>
+      <span class="pill">Space: <strong>O(N + C)</strong> (Open Addressing)</span>
+      <span class="pill">Viz init capacity: <strong>7</strong> (.py default 1009)</span>
+    </div>
+  </header>
+
+  <section class="card controls-bar">
+    <div class="preset-group" id="presets"></div>
+    <div class="btn-group">
+      <button id="btn-reset">Reset</button>
+      <button id="btn-prev">Prev</button>
+      <button id="btn-play" class="primary">Play</button>
+      <button id="btn-next">Next</button>
+    </div>
+    <div class="speed-group">
+      <span class="label-sm">Speed</span>
+      <input type="range" id="speed-slider" min="150" max="1500" step="50" value="750" />
+      <span class="step-counter" id="step-counter">Step 1 / 1</span>
+    </div>
+  </section>
+
+  <div class="main-grid">
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <section class="card">
+        <h2 class="section-title">Operation Queue</h2>
+        <div class="ops-strip" id="ops-strip"></div>
+
+        <h2 class="section-title">Backing Arrays: self.keys &amp; self.values (Linear Probing + Tombstones)</h2>
+        <div class="buckets-grid" id="buckets-grid"></div>
+
+        <div class="load-bar-wrap">
+          <span id="load-label">Load factor (size / capacity): 0 / 7 (0%) &mdash; resize at &ge; 2/3</span>
+          <div class="load-track"><div class="load-fill" id="load-fill" style="width:0%"></div></div>
+        </div>
+
+        <div class="legend">
+          <span><i class="dot" style="background:var(--active)"></i>Current idx / target</span>
+          <span><i class="dot" style="background:var(--warn)"></i>Probed slot</span>
+          <span><i class="dot" style="background:var(--matched)"></i>Active (key, value)</span>
+          <span><i class="dot" style="background:var(--popped)"></i>_DELETED tombstone</span>
+          <span><i class="dot" style="background:var(--purple)"></i>firstDeleted</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Step Explanation</h2>
+        <div class="explain-box" id="explain-box"></div>
+      </section>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <section class="card">
+        <h2 class="section-title">Live State Inspector</h2>
+        <div class="vars-grid" id="vars-grid"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Python Implementation (706_design_hashmap.py)</h2>
+        <div class="code-panel" id="code-panel"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const CODE_LINES = [
+    "class MyHashMap:",
+    "    _EMPTY = object()",
+    "    _DELETED = object()",
+    "    def __init__(self, capacity: int = 1009):",
+    "        self.capacity = capacity",
+    "        self.size = 0",
+    "        self.occupied = 0",
+    "        self.keys = [self._EMPTY] * self.capacity",
+    "        self.values = [None] * self.capacity",
+    "    def _probe(self, key: int) -> tuple[int, bool]:",
+    "        idx = hash(key) % self.capacity",
+    "        firstDeleted = None",
+    "        while self.keys[idx] is not self._EMPTY:",
+    "            if self.keys[idx] is self._DELETED:",
+    "                if firstDeleted is None: firstDeleted = idx",
+    "            elif self.keys[idx] == key:",
+    "                return idx, True",
+    "            idx = (idx + 1) % self.capacity",
+    "        return (firstDeleted if firstDeleted is not None else idx), False",
+    "    def put(self, key: int, value: int) -> None:",
+    "        if self.size * 3 >= self.capacity * 2:",
+    "            self._resize(self.capacity * 2)",
+    "        idx, found = self._probe(key)",
+    "        if not found:",
+    "            self.size += 1",
+    "            if self.keys[idx] is self._EMPTY: self.occupied += 1",
+    "        self.keys[idx] = key",
+    "        self.values[idx] = value",
+    "    def get(self, key: int) -> int:",
+    "        idx, found = self._probe(key)",
+    "        return self.values[idx] if found else -1",
+    "    def remove(self, key: int) -> None:",
+    "        idx, found = self._probe(key)",
+    "        if found:",
+    "            self.keys[idx] = self._DELETED",
+    "            self.values[idx] = None",
+    "            self.size -= 1",
+    "    def _resize(self, new_capacity: int) -> None:",
+    "        old_keys, old_values = self.keys, self.values",
+    "        self.capacity = new_capacity; self.size = 0; self.occupied = 0",
+    "        self.keys = [self._EMPTY] * self.capacity",
+    "        self.values = [None] * self.capacity",
+    "        for k, v in zip(old_keys, old_values):",
+    "            if k is not self._EMPTY and k is not self._DELETED: self.put(k, v)"
+  ];
+
+  const EMPTY = 'EMPTY';
+  const DELETED = 'DELETED';
+
+  const PRESETS = [
+    {
+      label: 'Example 1 (LeetCode)',
+      capacity: 7,
+      ops: [
+        ['put', 1, 1], ['put', 2, 2], ['get', 1], ['get', 3],
+        ['put', 2, 1], ['get', 2], ['remove', 2], ['get', 2]
+      ]
+    },
+    {
+      label: 'Collisions & Tombstone Reuse',
+      capacity: 7,
+      ops: [
+        ['put', 1, 10], ['put', 8, 80], ['put', 15, 150],
+        ['remove', 8], ['get', 15], ['put', 22, 220]
+      ]
+    },
+    {
+      label: 'Edge: Load >= 2/3 Resize',
+      capacity: 7,
+      ops: [
+        ['put', 0, 10], ['put', 1, 20], ['put', 2, 30],
+        ['put', 3, 40], ['put', 4, 50], ['put', 5, 60], ['get', 4]
+      ]
+    }
+  ];
+
+  function opLabel(op) {
+    if (op[0] === 'put') return `put(${op[1]}, ${op[2]})`;
+    return `${op[0]}(${op[1]})`;
+  }
+
+  function buildSteps(preset) {
+    const steps = [];
+    let capacity = preset.capacity;
+    let size = 0;
+    let occupied = 0;
+    let keys = new Array(capacity).fill(EMPTY);
+    let values = new Array(capacity).fill(null);
+
+    const snap = (opIdx, extra) => ({
+      ops: preset.ops,
+      opIdx,
+      capacity, size, occupied,
+      keys: [...keys],
+      values: [...values],
+      idx: null,
+      firstDeleted: null,
+      found: null,
+      probed: [],
+      lastReturn: '-',
+      activeLines: [],
+      ...extra
+    });
+
+    steps.push(snap(-1, {
+      activeLines: [4, 5, 6, 7, 8, 9],
+      explain: `Initialize MyHashMap(capacity=${capacity}). Note: .py defaults to capacity=1009; visualizer uses ${capacity} so collisions and resizing are easy to inspect.`
+    }));
+
+    function probeWithSteps(opIdx, key, notePrefix) {
+      let idx = key % capacity;
+      let firstDeleted = null;
+      const probed = [idx];
+
+      steps.push(snap(opIdx, {
+        idx, firstDeleted, probed: [...probed],
+        activeLines: [10, 11, 12],
+        explain: `${notePrefix}_probe(${key}): start at idx = hash(${key}) % ${capacity} = ${idx}, firstDeleted = None.`
+      }));
+
+      while (keys[idx] !== EMPTY) {
+        if (keys[idx] === DELETED) {
+          if (firstDeleted === null) firstDeleted = idx;
+          steps.push(snap(opIdx, {
+            idx, firstDeleted, probed: [...probed],
+            activeLines: [13, 14, 15],
+            explain: `Slot [${idx}] holds _DELETED tombstone. Record firstDeleted = ${firstDeleted} and continue probing.`
+          }));
+        } else if (keys[idx] === key) {
+          steps.push(snap(opIdx, {
+            idx, firstDeleted, found: true, probed: [...probed],
+            activeLines: [16, 17],
+            explain: `Slot [${idx}] matches key ${key}! _probe(${key}) returns (${idx}, True).`
+          }));
+          return [idx, true, probed, firstDeleted];
+        } else {
+          steps.push(snap(opIdx, {
+            idx, firstDeleted, probed: [...probed],
+            activeLines: [13, 18],
+            explain: `Collision at slot [${idx}] (occupied by key ${keys[idx]} != ${key}). Linear probe to (${idx} + 1) % ${capacity}.`
+          }));
+        }
+        idx = (idx + 1) % capacity;
+        probed.push(idx);
+      }
+
+      const target = firstDeleted !== null ? firstDeleted : idx;
+      steps.push(snap(opIdx, {
+        idx: target, firstDeleted, found: false, probed: [...probed],
+        activeLines: [19],
+        explain: `Hit _EMPTY at [${idx}]. _probe(${key}) returns (${target}, False)${firstDeleted !== null ? ` reusing firstDeleted=${firstDeleted}` : ''}.`
+      }));
+      return [target, false, probed, firstDeleted];
+    }
+
+    function insertRaw(key, value) {
+      let idx = key % capacity;
+      let firstDeleted = null;
+      while (keys[idx] !== EMPTY) {
+        if (keys[idx] === DELETED) { if (firstDeleted === null) firstDeleted = idx; }
+        else if (keys[idx] === key) { keys[idx] = key; values[idx] = value; return; }
+        idx = (idx + 1) % capacity;
+      }
+      const target = firstDeleted !== null ? firstDeleted : idx;
+      size += 1;
+      if (keys[target] === EMPTY) occupied += 1;
+      keys[target] = key;
+      values[target] = value;
+    }
+
+    preset.ops.forEach((op, opIdx) => {
+      const [kind, key, val] = op;
+      if (kind === 'put') {
+        if (size * 3 >= capacity * 2) {
+          const oldCap = capacity;
+          const oldKeys = [...keys];
+          const oldValues = [...values];
+          steps.push(snap(opIdx, {
+            activeLines: [21, 22],
+            explain: `put(${key}, ${val}): size*3 (${size * 3}) >= capacity*2 (${capacity * 2}). Trigger _resize(${capacity * 2})!`
+          }));
+          capacity = capacity * 2;
+          size = 0;
+          occupied = 0;
+          keys = new Array(capacity).fill(EMPTY);
+          values = new Array(capacity).fill(null);
+          for (let j = 0; j < oldCap; j++) {
+            if (oldKeys[j] !== EMPTY && oldKeys[j] !== DELETED) {
+              insertRaw(oldKeys[j], oldValues[j]);
+            }
+          }
+          steps.push(snap(opIdx, {
+            activeLines: [38, 39, 40, 41, 42, 43, 44],
+            explain: `Resized capacity from ${oldCap} to ${capacity} and rehashed ${size} active key(s) (clearing any tombstones).`
+          }));
+        }
+
+        const [idx, found, probed, firstDeleted] = probeWithSteps(opIdx, key, `put(${key}, ${val}) -> `);
+        if (!found) {
+          size += 1;
+          if (keys[idx] === EMPTY) occupied += 1;
+        }
+        keys[idx] = key;
+        values[idx] = val;
+        steps.push(snap(opIdx, {
+          idx, found, firstDeleted, probed,
+          lastReturn: 'None',
+          activeLines: [24, 25, 26, 27, 28],
+          explain: `${found ? 'Updated' : 'Inserted'} keys[${idx}] = ${key}, values[${idx}] = ${val}. size=${size}, occupied=${occupied}.`
+        }));
+      } else if (kind === 'get') {
+        const [idx, found, probed, firstDeleted] = probeWithSteps(opIdx, key, `get(${key}) -> `);
+        const res = found ? values[idx] : -1;
+        steps.push(snap(opIdx, {
+          idx, found, firstDeleted, probed,
+          lastReturn: String(res),
+          activeLines: [29, 30, 31],
+          explain: `get(${key}) returns ${res}${found ? ` from values[${idx}]` : ' (key not found)'}.`
+        }));
+      } else if (kind === 'remove') {
+        const [idx, found, probed, firstDeleted] = probeWithSteps(opIdx, key, `remove(${key}) -> `);
+        if (found) {
+          keys[idx] = DELETED;
+          values[idx] = null;
+          size -= 1;
+        }
+        steps.push(snap(opIdx, {
+          idx, found, firstDeleted, probed,
+          lastReturn: 'None',
+          activeLines: [32, 33, 34, 35, 36, 37],
+          explain: found
+            ? `remove(${key}): marked keys[${idx}] = _DELETED tombstone, values[${idx}] = None, size = ${size} (occupied stays ${occupied}).`
+            : `remove(${key}): key not found, nothing removed.`
+        }));
+      }
+    });
+
+    return steps;
+  }
+
+  let presetIdx = 0;
+  let steps = buildSteps(PRESETS[0]);
+  let stepIdx = 0;
+  let timer = null;
+
+  const $presets = document.getElementById('presets');
+  const $ops = document.getElementById('ops-strip');
+  const $buckets = document.getElementById('buckets-grid');
+  const $loadLabel = document.getElementById('load-label');
+  const $loadFill = document.getElementById('load-fill');
+  const $vars = document.getElementById('vars-grid');
+  const $explain = document.getElementById('explain-box');
+  const $code = document.getElementById('code-panel');
+  const $counter = document.getElementById('step-counter');
+  const $btnReset = document.getElementById('btn-reset');
+  const $btnPrev = document.getElementById('btn-prev');
+  const $btnPlay = document.getElementById('btn-play');
+  const $btnNext = document.getElementById('btn-next');
+  const $speed = document.getElementById('speed-slider');
+
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  function renderPresets() {
+    $presets.innerHTML = '<span class="label-sm">Preset</span>';
+    PRESETS.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.className = 'preset-btn' + (i === presetIdx ? ' active' : '');
+      b.textContent = p.label;
+      b.onclick = () => {
+        stopPlay();
+        presetIdx = i;
+        steps = buildSteps(PRESETS[i]);
+        stepIdx = 0;
+        renderPresets();
+        render();
+      };
+      $presets.appendChild(b);
+    });
+  }
+
+  function render() {
+    const st = steps[stepIdx];
+
+    $ops.innerHTML = st.ops.map((op, i) => {
+      let cls = 'op-chip';
+      if (i === st.opIdx) cls += ' current';
+      else if (i < st.opIdx) cls += ' done';
+      return `<span class="${cls}">${esc(opLabel(op))}</span>`;
+    }).join('');
+
+    $buckets.innerHTML = st.keys.map((k, i) => {
+      let cls = 'bucket-slot';
+      if (k === DELETED) cls += ' deleted';
+      else if (k !== EMPTY) cls += ' occupied';
+      if (st.probed.includes(i) && i !== st.idx) cls += ' probed';
+      if (i === st.idx) cls += ' target';
+
+      let badge = '';
+      if (i === st.idx) badge = '<span class="slot-badge">idx</span>';
+      else if (i === st.firstDeleted) badge = '<span class="slot-badge fd">1stDel</span>';
+
+      const kText = k === EMPTY ? '_EMPTY' : k === DELETED ? '_DELETED' : `key: ${k}`;
+      const vText = k === EMPTY || k === DELETED ? 'val: None' : `val: ${st.values[i]}`;
+      return `<div class="${cls}"><div class="slot-idx"><span>[${i}]</span>${badge}</div><div class="slot-k">${esc(kText)}</div><div class="slot-v">${esc(vText)}</div></div>`;
+    }).join('');
+
+    const pct = Math.round((st.size / st.capacity) * 100);
+    $loadLabel.textContent = `Load: size=${st.size} / capacity=${st.capacity} (${pct}%) — resize when size*3 >= capacity*2`;
+    $loadFill.style.width = `${Math.min(100, pct)}%`;
+    $loadFill.style.background = st.size * 3 >= st.capacity * 2 ? 'var(--popped)' : 'var(--active)';
+
+    const vars = [
+      ['self.capacity', st.capacity],
+      ['self.size', st.size],
+      ['self.occupied', st.occupied],
+      ['idx', st.idx !== null ? st.idx : 'None'],
+      ['firstDeleted', st.firstDeleted !== null ? st.firstDeleted : 'None'],
+      ['found', st.found !== null ? (st.found ? 'True' : 'False') : 'None'],
+      ['probed path', st.probed.length ? st.probed.join(' -> ') : '-'],
+      ['return value', st.lastReturn]
+    ];
+    $vars.innerHTML = vars.map(([k, v]) =>
+      `<div class="var-item"><span class="var-name">${esc(k)}</span><span class="var-val">${esc(v)}</span></div>`
+    ).join('');
+
+    $explain.textContent = st.explain;
+    $code.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      return `<div class="code-line${st.activeLines.includes(ln) ? ' active' : ''}"><span class="ln">${ln}</span><span class="lc">${esc(line)}</span></div>`;
+    }).join('');
+
+    $counter.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+    $btnReset.disabled = stepIdx === 0;
+    $btnPrev.disabled = stepIdx === 0;
+    $btnNext.disabled = stepIdx === steps.length - 1;
+    $btnPlay.textContent = timer ? 'Pause' : 'Play';
+  }
+
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; render(); } }
+  function togglePlay() {
+    if (timer) stopPlay();
+    else {
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      timer = setInterval(() => {
+        if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+        else stopPlay();
+      }, Number($speed.value));
+      render();
+    }
+  }
+
+  $btnReset.onclick = () => { stopPlay(); stepIdx = 0; render(); };
+  $btnPrev.onclick = () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } };
+  $btnNext.onclick = () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } };
+  $btnPlay.onclick = togglePlay;
+  $speed.oninput = () => { if (timer) { stopPlay(); togglePlay(); } };
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight') $btnNext.click();
+    else if (e.key === 'ArrowLeft') $btnPrev.click();
+    else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'r' || e.key === 'R') $btnReset.click();
+  });
+
+  renderPresets();
+  render();
+})();
+</script>
+</body>
+</html>

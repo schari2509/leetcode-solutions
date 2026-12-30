@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>19. Remove Nth Node From End of List</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-alt: #0b1220;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --active: #f59e0b;
+    --matched: #22c55e;
+    --conflict: #ef4444;
+    --visited: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.45; padding: 20px; }
+  .app { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .title-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.25rem; font-weight: 700; color: #f8fafc; }
+  .badge {
+    font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+  .complexity { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--mono); font-size: 0.8rem; }
+  .pill { background: var(--card-alt); border: 1px solid var(--border); padding: 4px 10px; border-radius: 8px; color: var(--muted); }
+  .pill strong { color: var(--accent); }
+  .controls-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  select, button {
+    background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 12px; font-size: 0.85rem; cursor: pointer; font-family: var(--sans);
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); color: #fff; }
+  button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .speed-wrap { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); }
+  input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); font-weight: 600; }
+  .main-grid { display: grid; grid-template-columns: 1.38fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px 0; font-weight: 700; }
+  .stage-box {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px 16px; display: flex; flex-direction: column; gap: 18px; overflow-x: auto;
+  }
+  .phase-badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 8px;
+    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
+    font-family: var(--mono); font-size: 0.82rem; color: #7dd3fc; align-self: flex-start;
+  }
+  .ll-row {
+    display: flex; align-items: center; gap: 10px; padding: 34px 8px 34px 8px; min-height: 120px; flex-wrap: nowrap;
+  }
+  .ll-node {
+    min-width: 68px; height: 52px; border-radius: 10px; border: 2px solid var(--border); background: #131d31;
+    display: flex; align-items: center; justify-content: center; font-family: var(--mono);
+    position: relative; transition: all 0.18s ease; flex-shrink: 0;
+  }
+  .ll-node .val { font-size: 1.1rem; font-weight: 700; color: #f8fafc; }
+  .ll-node.ptr-active { border-color: var(--active); background: rgba(245, 158, 11, 0.18); }
+  .ll-node.prev-active { border-color: var(--visited); background: rgba(167, 139, 250, 0.18); }
+  .ll-node.removed { border-color: var(--conflict); background: rgba(239, 68, 68, 0.16); opacity: 0.55; text-decoration: line-through; }
+  .ll-node.head-node { box-shadow: inset 0 -3px 0 var(--matched); }
+  .ptr-tag {
+    position: absolute; font-family: var(--mono); font-size: 0.68rem; font-weight: 700;
+    padding: 1px 6px; border-radius: 5px; white-space: nowrap;
+  }
+  .tag-head { top: -26px; left: 0; background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid #22c55e; }
+  .tag-ptr { bottom: -26px; background: rgba(245, 158, 11, 0.22); color: #fde68a; border: 1px solid #f59e0b; }
+  .tag-prev { top: -26px; right: 0; background: rgba(167, 139, 250, 0.22); color: #ddd6fe; border: 1px solid #a78bfa; }
+  .arrow { font-family: var(--mono); color: var(--muted); font-size: 1.1rem; flex-shrink: 0; }
+  .arrow.bypass { color: var(--matched); font-weight: 700; }
+  .null-node {
+    padding: 6px 10px; border-radius: 8px; border: 1px dashed var(--border); color: var(--muted);
+    font-family: var(--mono); font-size: 0.82rem; flex-shrink: 0;
+  }
+  .explain-box {
+    background: rgba(56, 189, 248, 0.08); border-left: 3px solid var(--accent);
+    padding: 12px 14px; border-radius: 0 8px 8px 0; font-size: 0.92rem; color: #f1f5f9;
+  }
+  .vars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .var-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-family: var(--mono); }
+  .var-name { font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; }
+  .var-val { font-size: 0.95rem; font-weight: 700; color: #f8fafc; word-break: break-word; }
+  .code-panel { background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px; padding: 8px 0; font-family: var(--mono); font-size: 0.76rem; overflow-x: auto; }
+  .code-line { display: flex; padding: 2px 14px; white-space: pre; color: #cbd5e1; }
+  .code-line.active { background: rgba(56, 189, 248, 0.16); border-left: 3px solid var(--accent); padding-left: 11px; color: #ffffff; }
+  .ln { width: 28px; color: #64748b; user-select: none; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card header">
+    <div class="title-wrap">
+      <h1>19. Remove Nth Node From End of List</h1>
+      <span class="badge">Medium</span>
+    </div>
+    <div class="complexity">
+      <div class="pill">Time: <strong>O(L)</strong> (two-pass)</div>
+      <div class="pill">Space: <strong>O(1)</strong></div>
+    </div>
+  </div>
+
+  <div class="card controls-bar">
+    <div class="control-group">
+      <label for="presetSelect" style="font-size:0.84rem;color:var(--muted);">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <span>Speed</span>
+        <input id="speedSlider" type="range" min="150" max="1500" step="50" value="650" />
+        <span id="speedLabel" style="font-family:var(--mono);width:48px;">650ms</span>
+      </div>
+      <div class="step-counter" id="stepCounter">Step 1 / 1</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+      <h2 class="section-title" style="margin:0;">Two-Pass Linked List Pointer Stage</h2>
+
+      <div class="stage-box">
+        <div class="phase-badge" id="phaseBadge">Pass 1: Measure length</div>
+        <div class="ll-row" id="llRow"></div>
+      </div>
+
+      <div class="explain-box" id="explainBox"></div>
+
+      <div>
+        <h2 class="section-title">Variables &amp; State</h2>
+        <div class="vars-grid" id="varsGrid"></div>
+      </div>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+      <h2 class="section-title" style="margin:0;">Python Solution (Exact Algorithm)</h2>
+      <div class="code-panel" id="codePanel"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CODE_LINES = [
+  "class Solution:",
+  "    def removeNthFromEnd(self, head: ListNode | None, n: int) -> ListNode | None:",
+  "        length = 0",
+  "        ptr = head",
+  "        while ptr is not None:",
+  "            length += 1",
+  "            ptr = ptr.next",
+  "",
+  "        i = 0",
+  "        ptr = head",
+  "        prev = None",
+  "        while ptr is not None and i < length - n:",
+  "            prev = ptr",
+  "            ptr = ptr.next",
+  "            i += 1",
+  "",
+  "        if prev is not None:",
+  "            prev.next = ptr.next",
+  "        else:",
+  "            head = ptr.next",
+  "",
+  "        return head"
+];
+
+const PRESETS = [
+  { label: "Example 1: head = [1, 2, 3, 4, 5], n = 2", vals: [1, 2, 3, 4, 5], n: 2 },
+  { label: "Example 2: head = [1], n = 1 (remove only node)", vals: [1], n: 1 },
+  { label: "Example 3: head = [1, 2], n = 2 (remove head)", vals: [1, 2], n: 2 }
+];
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function buildSteps(vals, n) {
+  const steps = [];
+  let length = 0;
+  let ptrIdx = 0; // index into vals, or vals.length for None
+  let prevIdx = null;
+  let headIdx = 0; // index of head, or vals.length if None
+  let i = null;
+  let removedIdx = null;
+  let phase = "Pass 1: Count length";
+
+  const nodeLabel = idx => (idx === null || idx >= vals.length) ? "None" : `Node(${vals[idx]})`;
+
+  const snap = (line, explain) => {
+    steps.push({
+      vals, n, length, ptrIdx, prevIdx, headIdx, i, removedIdx, phase, line, explain
+    });
+  };
+
+  snap(4, `Pass 1: Initialize length = 0, ptr = head (${nodeLabel(0)}).`);
+
+  while (ptrIdx < vals.length) {
+    length += 1;
+    const oldPtr = ptrIdx;
+    ptrIdx += 1;
+    snap(7, `Visited ${nodeLabel(oldPtr)}: increment length to ${length}, advance ptr to ${nodeLabel(ptrIdx)}.`);
+  }
+
+  phase = `Pass 2: Advance length - n = ${length - n} steps`;
+  i = 0;
+  ptrIdx = 0;
+  prevIdx = null;
+  snap(11, `Pass 1 done (length = ${length}). Reset i = 0, ptr = head, prev = None. Target index = length - n = ${length - n}.`);
+
+  while (ptrIdx < vals.length && i < length - n) {
+    prevIdx = ptrIdx;
+    ptrIdx += 1;
+    i += 1;
+    snap(15, `i = ${i - 1} < ${length - n}: move prev -> ${nodeLabel(prevIdx)}, ptr -> ${nodeLabel(ptrIdx)}, i -> ${i}.`);
+  }
+
+  phase = "Relink & Return";
+  removedIdx = ptrIdx;
+  if (prevIdx !== null) {
+    snap(18, `prev is ${nodeLabel(prevIdx)} (not None): bypass ${nodeLabel(removedIdx)} by setting prev.next = ptr.next (${nodeLabel(removedIdx + 1)}).`);
+  } else {
+    headIdx = removedIdx + 1;
+    snap(20, `prev is None (removing head ${nodeLabel(removedIdx)}): set head = ptr.next (${nodeLabel(headIdx)}).`);
+  }
+
+  const remaining = vals.filter((_, idx) => idx !== removedIdx);
+  snap(22, `Return head. Resulting list: [${remaining.join(" -> ")}].`);
+  return steps;
+}
+
+let steps = [];
+let stepIdx = 0;
+let timer = null;
+
+const presetSelect = document.getElementById("presetSelect");
+const btnReset = document.getElementById("btnReset");
+const btnPrev = document.getElementById("btnPrev");
+const btnPlay = document.getElementById("btnPlay");
+const btnNext = document.getElementById("btnNext");
+const speedSlider = document.getElementById("speedSlider");
+const speedLabel = document.getElementById("speedLabel");
+const stepCounter = document.getElementById("stepCounter");
+const phaseBadge = document.getElementById("phaseBadge");
+const llRow = document.getElementById("llRow");
+const explainBox = document.getElementById("explainBox");
+const varsGrid = document.getElementById("varsGrid");
+const codePanel = document.getElementById("codePanel");
+
+PRESETS.forEach((p, idx) => {
+  const opt = document.createElement("option");
+  opt.value = idx;
+  opt.textContent = p.label;
+  presetSelect.appendChild(opt);
+});
+
+function renderCode(activeLine) {
+  codePanel.innerHTML = CODE_LINES.map((line, i) => {
+    const ln = i + 1;
+    const cls = ln === activeLine ? "code-line active" : "code-line";
+    return `<div class="${cls}"><span class="ln">${ln}</span><span>${escHtml(line) || " "}</span></div>`;
+  }).join("");
+}
+
+function render() {
+  const st = steps[stepIdx];
+  stepCounter.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+  btnPrev.disabled = stepIdx === 0;
+  btnNext.disabled = stepIdx === steps.length - 1;
+  btnPlay.textContent = timer ? "Pause" : "Play";
+
+  phaseBadge.textContent = st.phase;
+
+  let html = "";
+  st.vals.forEach((v, idx) => {
+    const isPtr = idx === st.ptrIdx;
+    const isPrev = idx === st.prevIdx;
+    const isHead = idx === st.headIdx;
+    const isRem = idx === st.removedIdx;
+    let cls = "ll-node";
+    if (isRem) cls += " removed";
+    else if (isPtr) cls += " ptr-active";
+    else if (isPrev) cls += " prev-active";
+    if (isHead) cls += " head-node";
+
+    let tags = "";
+    if (isHead) tags += `<span class="ptr-tag tag-head">head</span>`;
+    if (isPrev) tags += `<span class="ptr-tag tag-prev">prev</span>`;
+    if (isPtr) tags += `<span class="ptr-tag tag-ptr">ptr</span>`;
+
+    html += `<div class="${cls}">${tags}<span class="val">${v}</span></div>`;
+    if (idx < st.vals.length - 1) {
+      const bypass = st.removedIdx !== null && idx === st.removedIdx - 1;
+      html += `<span class="arrow ${bypass ? "bypass" : ""}">${bypass ? "-skip->" : "->"}</span>`;
+    }
+  });
+  html += `<span class="arrow">-></span><div class="null-node">None${st.ptrIdx === st.vals.length ? " (ptr)" : ""}</div>`;
+  llRow.innerHTML = html;
+
+  explainBox.textContent = st.explain;
+
+  const nodeDesc = idx => (idx === null || idx >= st.vals.length) ? "None" : `Node(${st.vals[idx]})`;
+  const vars = [
+    ["n", st.n],
+    ["length", st.length],
+    ["length - n", st.length > 0 ? st.length - st.n : "-"],
+    ["i", st.i === null ? "-" : st.i],
+    ["prev", nodeDesc(st.prevIdx)],
+    ["ptr", nodeDesc(st.ptrIdx)],
+    ["head", nodeDesc(st.headIdx)]
+  ];
+  varsGrid.innerHTML = vars.map(([k, v]) =>
+    `<div class="var-card"><div class="var-name">${escHtml(k)}</div><div class="var-val">${escHtml(v)}</div></div>`
+  ).join("");
+
+  renderCode(st.line);
+}
+
+function stopPlay() {
+  if (timer) { clearInterval(timer); timer = null; }
+  btnPlay.textContent = "Play";
+}
+
+function togglePlay() {
+  if (timer) { stopPlay(); return; }
+  if (stepIdx >= steps.length - 1) stepIdx = 0;
+  timer = setInterval(() => {
+    if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+    else stopPlay();
+  }, Number(speedSlider.value));
+  render();
+}
+
+function loadPreset(idx) {
+  stopPlay();
+  const p = PRESETS[idx];
+  steps = buildSteps(p.vals, p.n);
+  stepIdx = 0;
+  render();
+}
+
+presetSelect.addEventListener("change", e => loadPreset(Number(e.target.value)));
+btnReset.addEventListener("click", () => { stopPlay(); stepIdx = 0; render(); });
+btnPrev.addEventListener("click", () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } });
+btnNext.addEventListener("click", () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } });
+btnPlay.addEventListener("click", togglePlay);
+speedSlider.addEventListener("input", () => {
+  speedLabel.textContent = `${speedSlider.value}ms`;
+  if (timer) { stopPlay(); togglePlay(); }
+});
+
+loadPreset(0);
+</script>
+</body>
+</html>

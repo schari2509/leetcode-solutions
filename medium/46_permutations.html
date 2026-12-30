@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>46. Permutations — Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --inset: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #f87171;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5; padding: 20px;
+  }
+  .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title-row h1 { font-size: 1.35rem; font-weight: 700; }
+  .badge-med {
+    font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; text-transform: uppercase;
+    background: rgba(251, 191, 36, 0.15); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; padding: 4px 10px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill strong { color: var(--sky); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    font-family: inherit; font-size: 0.85rem; background: var(--inset); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--sky); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.18); border-color: var(--sky); color: var(--sky); font-weight: 600; }
+  input[type="range"] { accent-color: var(--sky); cursor: pointer; }
+  .step-counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem; padding: 6px 12px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border);
+  }
+
+  .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .section-title {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .stage-block {
+    background: var(--inset); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  }
+  .stage-block:last-child { margin-bottom: 0; }
+  .sub-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; color: var(--muted); margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .nums-used-row { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 20px; }
+  .nu-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .nu-ptr {
+    position: absolute; top: -22px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+    background: rgba(56, 189, 248, 0.2); color: var(--sky); border: 1px solid var(--sky);
+  }
+  .num-box {
+    width: 52px; height: 50px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.1rem; font-weight: 700;
+    background: var(--card); border: 2px solid var(--border); transition: all 0.2s ease;
+  }
+  .num-box.active { border-color: var(--sky); background: rgba(56, 189, 248, 0.18); color: var(--sky); }
+  .num-box.used { border-color: var(--emerald); background: rgba(52, 211, 153, 0.14); color: var(--emerald); }
+  .num-box.skipped { border-color: var(--amber); background: rgba(251, 191, 36, 0.14); color: var(--amber); }
+
+  .used-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--card); color: var(--muted);
+  }
+  .used-pill.true { color: var(--emerald); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.12); }
+
+  .slots-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .slot-box {
+    width: 52px; height: 48px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.05rem; font-weight: 700;
+    border: 2px dashed var(--border); color: var(--muted); background: var(--card);
+  }
+  .slot-box.filled {
+    border-style: solid; border-color: var(--emerald);
+    background: rgba(52, 211, 153, 0.16); color: var(--emerald);
+  }
+
+  .tree-wrap { width: 100%; overflow-x: auto; }
+  .results-grid { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
+  .res-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.84rem; font-weight: 600; padding: 5px 10px; border-radius: 8px;
+    background: rgba(52, 211, 153, 0.15); border: 1px solid rgba(52, 211, 153, 0.45); color: var(--emerald);
+  }
+  .res-pill.newest { box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.35); }
+  .empty-hint { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; color: var(--muted); font-style: italic; }
+
+  .explain-box {
+    font-size: 0.94rem; line-height: 1.6; color: var(--text);
+    background: var(--inset); border-left: 3px solid var(--sky);
+    padding: 12px 14px; border-radius: 0 8px 8px 0;
+  }
+  .explain-box.done { border-left-color: var(--emerald); }
+  .explain-box.skip { border-left-color: var(--amber); }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .var-card { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .var-card.wide { grid-column: span 2; }
+  .var-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.74rem; color: var(--muted); }
+  .var-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86rem; font-weight: 600; color: var(--sky); margin-top: 2px; word-break: break-word; }
+
+  .code-wrap {
+    background: var(--inset); border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem;
+  }
+  .code-line { display: flex; padding: 2px 10px; border-left: 3px solid transparent; white-space: pre; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff; }
+  .ln { width: 28px; color: #475569; user-select: none; flex-shrink: 0; }
+  .code-text { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>46. Permutations</h1>
+      <span class="badge-med">Medium</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(n * n!)</strong></span>
+      <span class="pill">Space: <strong>O(n)</strong> auxiliary</span>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="control-group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <label for="speedRange">Speed:</label>
+        <input id="speedRange" type="range" min="100" max="1500" step="50" value="600">
+        <span id="speedLabel" class="pill">600ms</span>
+      </div>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>Permutation Backtracking Stage</span>
+          <span id="nBadge" class="pill">n = 3</span>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>nums &amp; used boolean flags</span><span id="loopBadge">i = —</span></div>
+          <div id="numsUsedRow" class="nums-used-row"></div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>currentPath slots</span><span id="lenBadge">len = 0 / 3</span></div>
+          <div id="slotsRow" class="slots-row"></div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>Permutation Exploration Tree</span><span id="treeHint">active branch highlighted</span></div>
+          <div class="tree-wrap"><svg id="treeSvg"></svg></div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label"><span>result</span><span id="resCount">0 / 6</span></div>
+          <div id="resultsGrid" class="results-grid"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div id="explainBox" class="explain-box"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live Variable Inspector</div>
+        <div id="varsGrid" class="vars-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Solution (46_permutations.py)</div>
+        <div id="codePanel" class="code-wrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PY_CODE = [
+    "class Solution:",
+    "    def permute(self, nums: list[int]) -> list[list[int]]:",
+    "        n = len(nums)",
+    "        result: list[list[int]] = []",
+    "        currentPath: list[int] = []",
+    "        used = [False] * n",
+    "",
+    "        def backtrack() -> None:",
+    "            if len(currentPath) == n:",
+    "                result.append(currentPath.copy())",
+    "                return",
+    "",
+    "            for i in range(n):",
+    "                if used[i]:",
+    "                    continue",
+    "",
+    "                used[i] = True",
+    "                currentPath.append(nums[i])",
+    "                backtrack()",
+    "                currentPath.pop()",
+    "                used[i] = False",
+    "",
+    "        backtrack()",
+    "        return result"
+  ];
+
+  const PRESETS = [
+    { name: "Example 1: nums = [1, 2, 3]", nums: [1, 2, 3] },
+    { name: "Example 2: nums = [0, 1]", nums: [0, 1] },
+    { name: "Edge Case (Single): nums = [1]", nums: [1] }
+  ];
+
+  function buildTreeLayout(nums) {
+    const nodes = {};
+    const edges = [];
+    let leafCounter = 0;
+
+    function dfs(path, usedMask) {
+      const id = path.length === 0 ? "root" : path.join(",");
+      const node = { id, label: path.length === 0 ? "[]" : String(path[path.length - 1]), depth: path.length, children: [] };
+      nodes[id] = node;
+      if (path.length === nums.length) {
+        node.xIndex = leafCounter++;
+        node.isLeaf = true;
+        return node;
+      }
+      for (let i = 0; i < nums.length; i++) {
+        if ((usedMask & (1 << i)) === 0) {
+          const child = dfs([...path, nums[i]], usedMask | (1 << i));
+          node.children.push(child);
+          edges.push({ from: id, to: child.id });
+        }
+      }
+      const first = node.children[0].xIndex;
+      const last = node.children[node.children.length - 1].xIndex;
+      node.xIndex = (first + last) / 2;
+      return node;
+    }
+
+    dfs([], 0);
+    const totalLeaves = Math.max(1, leafCounter);
+    return { nodes, edges, totalLeaves, maxDepth: nums.length };
+  }
+
+  function buildSteps(nums) {
+    const steps = [];
+    const n = nums.length;
+    const result = [];
+    const currentPath = [];
+    const used = new Array(n).fill(false);
+    const visitedNodes = new Set(["root"]);
+    const completedNodes = new Set();
+
+    const pathToId = (p) => (p.length === 0 ? "root" : p.join(","));
+
+    const snap = (opts) => {
+      steps.push({
+        nums: [...nums],
+        n,
+        result: result.map(r => [...r]),
+        currentPath: [...currentPath],
+        used: [...used],
+        visitedNodes: new Set(visitedNodes),
+        completedNodes: new Set(completedNodes),
+        activeNodeId: pathToId(currentPath),
+        i: opts.i ?? null,
+        skippedI: opts.skippedI ?? null,
+        newestResult: opts.newestResult ?? false,
+        activeLine: opts.activeLine,
+        tone: opts.tone || "normal",
+        explanation: opts.explanation
+      });
+    };
+
+    snap({
+      activeLine: 6,
+      explanation: `Initialize n = ${n}, result = [], currentPath = [], used = [${used.map(u => u ? "True" : "False").join(", ")}].`
+    });
+
+    function backtrack() {
+      snap({
+        activeLine: 9,
+        explanation: `Enter backtrack(): check len(currentPath) (${currentPath.length}) == n (${n}).`
+      });
+
+      if (currentPath.length === n) {
+        result.push([...currentPath]);
+        completedNodes.add(pathToId(currentPath));
+        snap({
+          newestResult: true,
+          activeLine: 10,
+          tone: "done",
+          explanation: `len(currentPath) == ${n}! Append copy [${currentPath.join(", ")}] to result and return.`
+        });
+        return;
+      }
+
+      for (let i = 0; i < n; i++) {
+        snap({
+          i,
+          activeLine: 14,
+          explanation: `Check i = ${i} (nums[${i}] = ${nums[i]}): used[${i}] is ${used[i] ? "True" : "False"}.`
+        });
+
+        if (used[i]) {
+          snap({
+            i, skippedI: i,
+            activeLine: 15,
+            tone: "skip",
+            explanation: `used[${i}] is True, so skip nums[${i}] = ${nums[i]}.`
+          });
+          continue;
+        }
+
+        used[i] = true;
+        currentPath.push(nums[i]);
+        visitedNodes.add(pathToId(currentPath));
+        snap({
+          i,
+          activeLine: 18,
+          explanation: `Mark used[${i}] = True and append nums[${i}] = ${nums[i]} -> currentPath = [${currentPath.join(", ")}]. Recurse into backtrack().`
+        });
+
+        backtrack();
+
+        const popped = currentPath.pop();
+        used[i] = false;
+        snap({
+          i,
+          activeLine: 21,
+          explanation: `Backtrack: pop ${popped} from currentPath -> [${currentPath.join(", ")}] and reset used[${i}] = False.`
+        });
+      }
+    }
+
+    backtrack();
+    snap({
+      activeLine: 24,
+      tone: "done",
+      explanation: `Backtracking complete! Return all ${result.length} permutations.`
+    });
+
+    return steps;
+  }
+
+  let steps = [];
+  let layout = null;
+  let idx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const btnReset = document.getElementById("btnReset");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnNext = document.getElementById("btnNext");
+  const speedRange = document.getElementById("speedRange");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+
+  PRESETS.forEach((p, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = p.name;
+    presetSelect.appendChild(opt);
+  });
+
+  function renderCode(activeLine) {
+    const panel = document.getElementById("codePanel");
+    panel.innerHTML = "";
+    PY_CODE.forEach((line, n) => {
+      const ln = n + 1;
+      const row = document.createElement("div");
+      row.className = "code-line" + (ln === activeLine ? " active" : "");
+      const num = document.createElement("span");
+      num.className = "ln";
+      num.textContent = String(ln).padStart(2, " ");
+      const txt = document.createElement("span");
+      txt.className = "code-text";
+      txt.textContent = line || " ";
+      row.appendChild(num);
+      row.appendChild(txt);
+      panel.appendChild(row);
+    });
+  }
+
+  function renderTree(s) {
+    const svg = document.getElementById("treeSvg");
+    const width = Math.max(460, layout.totalLeaves * 76);
+    const height = (layout.maxDepth + 1) * 56 + 18;
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("width", "100%");
+    svg.style.maxHeight = "240px";
+    svg.innerHTML = "";
+
+    const ns = "http://www.w3.org/2000/svg";
+    const getPos = (node) => ({
+      x: 38 + (node.xIndex / Math.max(1, layout.totalLeaves - 1 || 1)) * (width - 76),
+      y: 26 + node.depth * 56
+    });
+    if (layout.totalLeaves === 1) {
+      Object.values(layout.nodes).forEach(nd => { nd._cx = width / 2; });
+    }
+
+    const posOf = (id) => {
+      const nd = layout.nodes[id];
+      if (layout.totalLeaves === 1) return { x: width / 2, y: 26 + nd.depth * 56 };
+      return getPos(nd);
+    };
+
+    layout.edges.forEach(e => {
+      const p1 = posOf(e.from);
+      const p2 = posOf(e.to);
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", p1.x);
+      line.setAttribute("y1", p1.y);
+      line.setAttribute("x2", p2.x);
+      line.setAttribute("y2", p2.y);
+      const vis = s.visitedNodes.has(e.to);
+      line.setAttribute("stroke", vis ? "#38bdf8" : "#334155");
+      line.setAttribute("stroke-width", vis ? "2" : "1.2");
+      line.setAttribute("stroke-opacity", vis ? "0.75" : "0.45");
+      svg.appendChild(line);
+    });
+
+    Object.values(layout.nodes).forEach(nd => {
+      const p = posOf(nd.id);
+      const isAct = nd.id === s.activeNodeId;
+      const isDone = s.completedNodes.has(nd.id);
+      const isVis = s.visitedNodes.has(nd.id);
+
+      const g = document.createElementNS(ns, "g");
+      const c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", p.x);
+      c.setAttribute("cy", p.y);
+      c.setAttribute("r", nd.id === "root" ? 15 : 14);
+      c.setAttribute("fill", isAct ? "#0284c7" : isDone ? "#065f46" : isVis ? "#1e293b" : "#0b1220");
+      c.setAttribute("stroke", isAct ? "#38bdf8" : isDone ? "#34d399" : isVis ? "#64748b" : "#334155");
+      c.setAttribute("stroke-width", isAct ? "2.5" : "1.5");
+      g.appendChild(c);
+
+      const t = document.createElementNS(ns, "text");
+      t.setAttribute("x", p.x);
+      t.setAttribute("y", p.y + 4);
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("font-family", "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace");
+      t.setAttribute("font-size", nd.id === "root" ? "10" : "12");
+      t.setAttribute("font-weight", "700");
+      t.setAttribute("fill", isAct || isDone ? "#ffffff" : isVis ? "#e2e8f0" : "#64748b");
+      t.textContent = nd.label;
+      g.appendChild(t);
+      svg.appendChild(g);
+    });
+  }
+
+  function render() {
+    const s = steps[idx];
+    stepCounter.textContent = `Step ${idx + 1} / ${steps.length}`;
+    btnPrev.disabled = idx === 0;
+    btnReset.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+
+    document.getElementById("nBadge").textContent = `n = ${s.n}`;
+    document.getElementById("loopBadge").textContent = s.i === null ? "i = —" : `i = ${s.i}`;
+
+    const nuRow = document.getElementById("numsUsedRow");
+    nuRow.innerHTML = "";
+    s.nums.forEach((val, k) => {
+      const wrap = document.createElement("div");
+      wrap.className = "nu-wrap";
+      if (s.i === k) {
+        const ptr = document.createElement("span");
+        ptr.className = "nu-ptr";
+        ptr.textContent = `i=${k}`;
+        wrap.appendChild(ptr);
+      }
+      const box = document.createElement("div");
+      let cls = "num-box";
+      if (s.skippedI === k) cls += " skipped";
+      else if (s.i === k) cls += " active";
+      else if (s.used[k]) cls += " used";
+      box.className = cls;
+      box.textContent = String(val);
+      wrap.appendChild(box);
+
+      const uPill = document.createElement("span");
+      uPill.className = "used-pill" + (s.used[k] ? " true" : "");
+      uPill.textContent = s.used[k] ? "used: T" : "used: F";
+      wrap.appendChild(uPill);
+      nuRow.appendChild(wrap);
+    });
+
+    document.getElementById("lenBadge").textContent = `len = ${s.currentPath.length} / ${s.n}`;
+    const slotsRow = document.getElementById("slotsRow");
+    slotsRow.innerHTML = "";
+    for (let k = 0; k < s.n; k++) {
+      const slot = document.createElement("div");
+      if (k < s.currentPath.length) {
+        slot.className = "slot-box filled";
+        slot.textContent = String(s.currentPath[k]);
+      } else {
+        slot.className = "slot-box";
+        slot.textContent = "_";
+      }
+      slotsRow.appendChild(slot);
+    }
+
+    renderTree(s);
+
+    const fact = (m) => (m <= 1 ? 1 : m * fact(m - 1));
+    document.getElementById("resCount").textContent = `${s.result.length} / ${fact(s.n)}`;
+    const resGrid = document.getElementById("resultsGrid");
+    resGrid.innerHTML = "";
+    if (s.result.length === 0) {
+      const e = document.createElement("span");
+      e.className = "empty-hint";
+      e.textContent = "No permutations collected yet";
+      resGrid.appendChild(e);
+    } else {
+      s.result.forEach((arr, rIdx) => {
+        const pill = document.createElement("span");
+        pill.className = "res-pill" + (s.newestResult && rIdx === s.result.length - 1 ? " newest" : "");
+        pill.textContent = `[${arr.join(", ")}]`;
+        resGrid.appendChild(pill);
+      });
+    }
+
+    const exp = document.getElementById("explainBox");
+    exp.className = "explain-box" + (s.tone !== "normal" ? ` ${s.tone}` : "");
+    exp.textContent = s.explanation;
+
+    const vars = [
+      { name: "nums", val: `[${s.nums.join(", ")}]` },
+      { name: "n", val: String(s.n) },
+      { name: "i", val: s.i === null ? "None" : String(s.i) },
+      { name: "used", val: `[${s.used.map(u => u ? "True" : "False").join(", ")}]` },
+      { name: "currentPath", val: `[${s.currentPath.join(", ")}]`, wide: true },
+      { name: "result", val: `[${s.result.map(r => `[${r.join(",")}]`).join(", ")}]`, wide: true }
+    ];
+    const varsGrid = document.getElementById("varsGrid");
+    varsGrid.innerHTML = "";
+    vars.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "var-card" + (v.wide ? " wide" : "");
+      const n = document.createElement("div");
+      n.className = "var-name";
+      n.textContent = v.name;
+      const val = document.createElement("div");
+      val.className = "var-val";
+      val.textContent = v.val;
+      card.appendChild(n);
+      card.appendChild(val);
+      varsGrid.appendChild(card);
+    });
+
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; btnPlay.textContent = "Play"; } }
+  function togglePlay() {
+    if (timer) { stopPlay(); return; }
+    if (idx >= steps.length - 1) idx = 0;
+    btnPlay.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx < steps.length - 1) { idx++; render(); } else { stopPlay(); }
+    }, Number(speedRange.value));
+  }
+  function loadPreset(pIdx) {
+    stopPlay();
+    const p = PRESETS[pIdx];
+    layout = buildTreeLayout(p.nums);
+    steps = buildSteps(p.nums);
+    idx = 0;
+    render();
+  }
+
+  presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+  btnReset.addEventListener("click", () => { stopPlay(); idx = 0; render(); });
+  btnPrev.addEventListener("click", () => { stopPlay(); if (idx > 0) { idx--; render(); } });
+  btnNext.addEventListener("click", () => { stopPlay(); if (idx < steps.length - 1) { idx++; render(); } });
+  btnPlay.addEventListener("click", togglePlay);
+  speedRange.addEventListener("input", () => {
+    speedLabel.textContent = `${speedRange.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  loadPreset(0);
+})();
+</script>
+</body>
+</html>

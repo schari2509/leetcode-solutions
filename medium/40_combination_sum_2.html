@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>40. Combination Sum II — Visualization</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --inset: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --sky: #38bdf8;
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --rose: #f87171;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 20px;
+  }
+  .container { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+  }
+  .header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title-row h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+  .badge {
+    font-size: 0.75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .badge-med { background: rgba(251, 191, 36, 0.15); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; padding: 4px 10px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill strong { color: var(--sky); font-weight: 600; }
+
+  .controls {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .control-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-size: 0.85rem; color: var(--muted); }
+  select, button {
+    font-family: inherit; font-size: 0.85rem;
+    background: var(--inset); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 12px; cursor: pointer; transition: all 0.15s ease;
+  }
+  select:hover, button:hover:not(:disabled) { border-color: var(--sky); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary {
+    background: rgba(56, 189, 248, 0.18); border-color: var(--sky); color: var(--sky); font-weight: 600;
+  }
+  button.primary:hover:not(:disabled) { background: rgba(56, 189, 248, 0.28); }
+  .speed-wrap { display: flex; align-items: center; gap: 8px; }
+  input[type="range"] { accent-color: var(--sky); cursor: pointer; }
+  .step-counter {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem; padding: 6px 12px; border-radius: 8px;
+    background: var(--inset); border: 1px solid var(--border); color: var(--text);
+  }
+
+  .grid {
+    display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start;
+  }
+  @media (max-width: 1024px) { .grid { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 16px; }
+  .section-title {
+    font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  /* Visual Stage */
+  .stage-block {
+    background: var(--inset); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px;
+  }
+  .stage-block:last-child { margin-bottom: 0; }
+  .sub-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem; color: var(--muted); margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .array-row { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 18px; padding-bottom: 8px; }
+  .cell-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .cell-ptr {
+    position: absolute; top: -20px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; white-space: nowrap;
+  }
+  .ptr-i { background: rgba(56, 189, 248, 0.2); color: var(--sky); border: 1px solid var(--sky); }
+  .ptr-start { background: rgba(167, 139, 250, 0.2); color: var(--violet); border: 1px solid var(--violet); }
+  .cell {
+    width: 48px; height: 48px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1rem; font-weight: 700;
+    background: var(--card); border: 2px solid var(--border);
+    transition: all 0.2s ease;
+  }
+  .cell-idx {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.7rem; color: var(--muted);
+  }
+  .cell.active { border-color: var(--sky); background: rgba(56, 189, 248, 0.18); color: var(--sky); transform: translateY(-2px); }
+  .cell.in-path { border-color: var(--emerald); background: rgba(52, 211, 153, 0.16); color: var(--emerald); }
+  .cell.skipped { border-color: var(--amber); background: rgba(251, 191, 36, 0.14); color: var(--amber); }
+  .cell.pruned { border-color: var(--rose); background: rgba(248, 113, 113, 0.14); color: var(--rose); }
+  .cell.dim { opacity: 0.45; }
+  .cell-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.65rem; padding: 1px 5px; border-radius: 4px; font-weight: 600;
+  }
+  .tag-skip { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+  .tag-prune { background: rgba(248, 113, 113, 0.18); color: var(--rose); }
+  .tag-used { background: rgba(52, 211, 153, 0.18); color: var(--emerald); }
+
+  .path-area { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 44px; }
+  .path-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.95rem; font-weight: 700; padding: 6px 12px; border-radius: 8px;
+    background: rgba(52, 211, 153, 0.15); border: 1px solid var(--emerald); color: var(--emerald);
+  }
+  .empty-hint { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; color: var(--muted); font-style: italic; }
+
+  .meter-bar {
+    height: 10px; background: var(--card); border-radius: 999px; overflow: hidden;
+    border: 1px solid var(--border); margin-top: 8px;
+  }
+  .meter-fill { height: 100%; background: linear-gradient(90deg, var(--emerald), var(--sky)); transition: width 0.2s ease; }
+
+  .stack-frames { display: flex; flex-direction: column-reverse; gap: 6px; max-height: 185px; overflow-y: auto; }
+  .frame {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem; padding: 7px 11px; border-radius: 8px;
+    background: var(--card); border: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .frame.top { border-color: var(--sky); background: rgba(56, 189, 248, 0.1); }
+
+  .results-grid { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
+  .res-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.84rem; font-weight: 600; padding: 5px 10px; border-radius: 8px;
+    background: rgba(52, 211, 153, 0.15); border: 1px solid rgba(52, 211, 153, 0.45); color: var(--emerald);
+  }
+  .res-pill.newest { box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.35); }
+
+  /* Explanation */
+  .explain-box {
+    font-size: 0.94rem; line-height: 1.6; color: var(--text);
+    background: var(--inset); border-left: 3px solid var(--sky);
+    padding: 12px 14px; border-radius: 0 8px 8px 0;
+  }
+  .explain-box.done { border-left-color: var(--emerald); }
+  .explain-box.skip { border-left-color: var(--amber); }
+  .explain-box.prune { border-left-color: var(--rose); }
+
+  /* Inspector */
+  .vars-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  }
+  .var-card {
+    background: var(--inset); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px;
+  }
+  .var-card.wide { grid-column: span 2; }
+  .var-name {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.74rem; color: var(--muted);
+  }
+  .var-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.86rem; font-weight: 600; color: var(--sky); margin-top: 2px; word-break: break-word;
+  }
+
+  /* Code Panel */
+  .code-wrap {
+    background: var(--inset); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+  }
+  .code-line {
+    display: flex; padding: 2px 10px; border-left: 3px solid transparent; white-space: pre;
+  }
+  .code-line.active {
+    background: rgba(56, 189, 248, 0.14); border-left-color: var(--sky); color: #fff;
+  }
+  .ln { width: 28px; color: #475569; user-select: none; flex-shrink: 0; }
+  .code-text { overflow-x: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; color: var(--muted); margin-top: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div class="title-row">
+      <h1>40. Combination Sum II</h1>
+      <span class="badge badge-med">Medium</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(2^n)</strong> worst case</span>
+      <span class="pill">Space: <strong>O(n)</strong> auxiliary</span>
+    </div>
+  </div>
+
+  <div class="card controls">
+    <div class="control-group">
+      <label for="presetSelect">Preset:</label>
+      <select id="presetSelect"></select>
+    </div>
+    <div class="control-group">
+      <button id="btnReset">Reset</button>
+      <button id="btnPrev">Prev</button>
+      <button id="btnPlay" class="primary">Play</button>
+      <button id="btnNext">Next</button>
+    </div>
+    <div class="control-group">
+      <div class="speed-wrap">
+        <label for="speedRange">Speed:</label>
+        <input id="speedRange" type="range" min="100" max="1500" step="50" value="650">
+        <span id="speedLabel" class="pill">650ms</span>
+      </div>
+      <span id="stepCounter" class="step-counter">Step 1 / 1</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="card">
+        <div class="section-title">
+          <span>Backtracking Stage</span>
+          <span id="targetSummary" class="pill">target = 8</span>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label">
+            <span>sortedCandidates (sorted for pruning &amp; duplicate skipping)</span>
+            <span id="startBadge">startIndex = 0</span>
+          </div>
+          <div id="candidatesRow" class="array-row"></div>
+          <div class="legend">
+            <div class="legend-item"><span class="dot" style="background:var(--sky)"></span>Active i</div>
+            <div class="legend-item"><span class="dot" style="background:var(--emerald)"></span>In currentPath</div>
+            <div class="legend-item"><span class="dot" style="background:var(--amber)"></span>Skipped duplicate</div>
+            <div class="legend-item"><span class="dot" style="background:var(--rose)"></span>Pruned (&gt; remaining)</div>
+          </div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label">
+            <span>currentPath &amp; remaining</span>
+            <span id="sumBadge">sum = 0 | remaining = 8</span>
+          </div>
+          <div id="pathArea" class="path-area"></div>
+          <div class="meter-bar"><div id="meterFill" class="meter-fill" style="width:0%"></div></div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label">
+            <span>Recursion Call Stack (backtrack)</span>
+            <span id="depthBadge">depth = 0</span>
+          </div>
+          <div id="stackFrames" class="stack-frames"></div>
+        </div>
+
+        <div class="stage-block">
+          <div class="sub-label">
+            <span>result (unique combinations)</span>
+            <span id="resultCount">0 found</span>
+          </div>
+          <div id="resultsGrid" class="results-grid"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Step Explanation</div>
+        <div id="explainBox" class="explain-box"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="section-title">Live Variable Inspector</div>
+        <div id="varsGrid" class="vars-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Python Solution (40_combination_sum_2.py)</div>
+        <div id="codePanel" class="code-wrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PY_CODE = [
+    "class Solution:",
+    "    def combinationSum2(self, candidates: list[int], target: int) -> list[list[int]]:",
+    "        sortedCandidates = sorted(candidates)",
+    "        result: list[list[int]] = []",
+    "        currentPath: list[int] = []",
+    "",
+    "        def backtrack(startIndex: int, remaining: int) -> None:",
+    "            if remaining == 0:",
+    "                result.append(currentPath.copy())",
+    "                return",
+    "",
+    "            for i in range(startIndex, len(sortedCandidates)):",
+    "                candidate = sortedCandidates[i]",
+    "                if i > startIndex and candidate == sortedCandidates[i - 1]:",
+    "                    continue",
+    "                if candidate > remaining:",
+    "                    break",
+    "",
+    "                currentPath.append(candidate)",
+    "                backtrack(i + 1, remaining - candidate)",
+    "                currentPath.pop()",
+    "",
+    "        backtrack(0, target)",
+    "        return result"
+  ];
+
+  const PRESETS = [
+    { name: "Example 1: [10, 1, 2, 7, 6, 1, 5], target = 8", candidates: [10, 1, 2, 7, 6, 1, 5], target: 8 },
+    { name: "Example 2: [2, 5, 2, 1, 2], target = 5", candidates: [2, 5, 2, 1, 2], target: 5 },
+    { name: "Edge Case (Pruned / Empty): [3, 3, 5], target = 4", candidates: [3, 3, 5], target: 4 }
+  ];
+
+  function buildSteps(candidates, target) {
+    const steps = [];
+    const sortedCandidates = [...candidates].sort((a, b) => a - b);
+    const result = [];
+    const currentPath = [];
+    const pathIndices = [];
+    const callStack = [];
+
+    const snap = (opts) => {
+      steps.push({
+        candidates: [...candidates],
+        target,
+        sortedCandidates: [...sortedCandidates],
+        result: result.map(r => [...r]),
+        currentPath: [...currentPath],
+        pathIndices: [...pathIndices],
+        callStack: callStack.map(f => ({ ...f })),
+        startIndex: opts.startIndex ?? null,
+        remaining: opts.remaining ?? target,
+        i: opts.i ?? null,
+        candidate: opts.candidate ?? null,
+        skippedIdx: opts.skippedIdx ?? null,
+        prunedIdx: opts.prunedIdx ?? null,
+        newestResult: opts.newestResult ?? false,
+        activeLine: opts.activeLine,
+        tone: opts.tone || "normal",
+        explanation: opts.explanation
+      });
+    };
+
+    snap({
+      activeLine: 3,
+      remaining: target,
+      explanation: `Sort candidates ascending: [${candidates.join(", ")}] -> sortedCandidates = [${sortedCandidates.join(", ")}]. Initialize empty result and currentPath.`
+    });
+
+    function backtrack(startIndex, remaining) {
+      callStack.push({ startIndex, remaining, i: null });
+      snap({
+        startIndex, remaining,
+        activeLine: 7,
+        explanation: `Enter backtrack(startIndex=${startIndex}, remaining=${remaining}).`
+      });
+
+      if (remaining === 0) {
+        result.push([...currentPath]);
+        snap({
+          startIndex, remaining,
+          newestResult: true,
+          activeLine: 9,
+          tone: "done",
+          explanation: `remaining == 0! Found valid combination [${currentPath.join(", ")}]. Append a copy to result and return.`
+        });
+        callStack.pop();
+        return;
+      }
+
+      for (let i = startIndex; i < sortedCandidates.length; i++) {
+        callStack[callStack.length - 1].i = i;
+        const candidate = sortedCandidates[i];
+
+        snap({
+          startIndex, remaining, i, candidate,
+          activeLine: 13,
+          explanation: `Loop index i = ${i}: inspect candidate = sortedCandidates[${i}] = ${candidate} (remaining = ${remaining}).`
+        });
+
+        if (i > startIndex && candidate === sortedCandidates[i - 1]) {
+          snap({
+            startIndex, remaining, i, candidate,
+            skippedIdx: i,
+            activeLine: 15,
+            tone: "skip",
+            explanation: `Skip duplicate at this recursion level: i (${i}) > startIndex (${startIndex}) and ${candidate} == sortedCandidates[${i - 1}].`
+          });
+          continue;
+        }
+
+        if (candidate > remaining) {
+          snap({
+            startIndex, remaining, i, candidate,
+            prunedIdx: i,
+            activeLine: 17,
+            tone: "prune",
+            explanation: `Prune! candidate (${candidate}) > remaining (${remaining}). Because sortedCandidates is sorted, break out of loop early.`
+          });
+          break;
+        }
+
+        currentPath.push(candidate);
+        pathIndices.push(i);
+        snap({
+          startIndex, remaining, i, candidate,
+          activeLine: 19,
+          explanation: `Choose candidate ${candidate}: append to currentPath -> [${currentPath.join(", ")}], recurse with startIndex = ${i + 1}, remaining = ${remaining - candidate}.`
+        });
+
+        backtrack(i + 1, remaining - candidate);
+
+        const popped = currentPath.pop();
+        pathIndices.pop();
+        snap({
+          startIndex, remaining, i, candidate,
+          activeLine: 21,
+          explanation: `Backtrack: pop ${popped} from currentPath -> [${currentPath.join(", ")}], resume loop at startIndex=${startIndex}, remaining=${remaining}.`
+        });
+      }
+
+      callStack.pop();
+    }
+
+    backtrack(0, target);
+    snap({
+      activeLine: 24,
+      remaining: target,
+      tone: "done",
+      explanation: `Finished backtracking! Return result with ${result.length} unique combination(s).`
+    });
+    return steps;
+  }
+
+  let steps = [];
+  let idx = 0;
+  let timer = null;
+
+  const presetSelect = document.getElementById("presetSelect");
+  const btnReset = document.getElementById("btnReset");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnNext = document.getElementById("btnNext");
+  const speedRange = document.getElementById("speedRange");
+  const speedLabel = document.getElementById("speedLabel");
+  const stepCounter = document.getElementById("stepCounter");
+
+  PRESETS.forEach((p, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = p.name;
+    presetSelect.appendChild(opt);
+  });
+
+  function renderCode(activeLine) {
+    const panel = document.getElementById("codePanel");
+    panel.innerHTML = "";
+    PY_CODE.forEach((line, n) => {
+      const ln = n + 1;
+      const row = document.createElement("div");
+      row.className = "code-line" + (ln === activeLine ? " active" : "");
+      const num = document.createElement("span");
+      num.className = "ln";
+      num.textContent = String(ln).padStart(2, " ");
+      const txt = document.createElement("span");
+      txt.className = "code-text";
+      txt.textContent = line || " ";
+      row.appendChild(num);
+      row.appendChild(txt);
+      panel.appendChild(row);
+    });
+  }
+
+  function render() {
+    const s = steps[idx];
+    stepCounter.textContent = `Step ${idx + 1} / ${steps.length}`;
+    btnPrev.disabled = idx === 0;
+    btnReset.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+
+    document.getElementById("targetSummary").textContent = `target = ${s.target}`;
+    document.getElementById("startBadge").textContent =
+      s.startIndex === null ? "startIndex = —" : `startIndex = ${s.startIndex}`;
+
+    // Candidates row
+    const row = document.getElementById("candidatesRow");
+    row.innerHTML = "";
+    s.sortedCandidates.forEach((val, pos) => {
+      const wrap = document.createElement("div");
+      wrap.className = "cell-wrap";
+
+      if (s.i === pos) {
+        const ptr = document.createElement("span");
+        ptr.className = "cell-ptr ptr-i";
+        ptr.textContent = s.startIndex === pos ? "start, i" : "i";
+        wrap.appendChild(ptr);
+      } else if (s.startIndex === pos) {
+        const ptr = document.createElement("span");
+        ptr.className = "cell-ptr ptr-start";
+        ptr.textContent = "start";
+        wrap.appendChild(ptr);
+      }
+
+      const cell = document.createElement("div");
+      let cls = "cell";
+      if (s.skippedIdx === pos) cls += " skipped";
+      else if (s.prunedIdx === pos) cls += " pruned";
+      else if (s.pathIndices.includes(pos)) cls += " in-path";
+      else if (s.i === pos) cls += " active";
+      else if (s.prunedIdx !== null && pos > s.prunedIdx) cls += " dim";
+      else if (s.startIndex !== null && pos < s.startIndex && !s.pathIndices.includes(pos)) cls += " dim";
+      cell.className = cls;
+      cell.textContent = String(val);
+      wrap.appendChild(cell);
+
+      const idLabel = document.createElement("span");
+      idLabel.className = "cell-idx";
+      idLabel.textContent = `[${pos}]`;
+      wrap.appendChild(idLabel);
+
+      if (s.skippedIdx === pos) {
+        const tag = document.createElement("span");
+        tag.className = "cell-tag tag-skip";
+        tag.textContent = "SKIP dup";
+        wrap.appendChild(tag);
+      } else if (s.prunedIdx === pos) {
+        const tag = document.createElement("span");
+        tag.className = "cell-tag tag-prune";
+        tag.textContent = "BREAK";
+        wrap.appendChild(tag);
+      } else if (s.pathIndices.includes(pos)) {
+        const tag = document.createElement("span");
+        tag.className = "cell-tag tag-used";
+        tag.textContent = "chosen";
+        wrap.appendChild(tag);
+      }
+
+      row.appendChild(wrap);
+    });
+
+    // currentPath & remaining
+    const pathSum = s.currentPath.reduce((a, b) => a + b, 0);
+    document.getElementById("sumBadge").textContent = `sum = ${pathSum} | remaining = ${s.remaining}`;
+    const pct = s.target > 0 ? Math.min(100, Math.round((pathSum / s.target) * 100)) : 100;
+    document.getElementById("meterFill").style.width = `${pct}%`;
+
+    const pathArea = document.getElementById("pathArea");
+    pathArea.innerHTML = "";
+    if (s.currentPath.length === 0) {
+      const span = document.createElement("span");
+      span.className = "empty-hint";
+      span.textContent = "currentPath = []";
+      pathArea.appendChild(span);
+    } else {
+      s.currentPath.forEach((v) => {
+        const chip = document.createElement("span");
+        chip.className = "path-chip";
+        chip.textContent = String(v);
+        pathArea.appendChild(chip);
+      });
+    }
+
+    // Call stack
+    document.getElementById("depthBadge").textContent = `depth = ${s.callStack.length}`;
+    const stackEl = document.getElementById("stackFrames");
+    stackEl.innerHTML = "";
+    if (s.callStack.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-hint";
+      empty.textContent = "Call stack empty";
+      stackEl.appendChild(empty);
+    } else {
+      s.callStack.forEach((f, idxFrame) => {
+        const div = document.createElement("div");
+        div.className = "frame" + (idxFrame === s.callStack.length - 1 ? " top" : "");
+        const left = document.createElement("span");
+        left.textContent = `backtrack(startIndex=${f.startIndex}, remaining=${f.remaining})`;
+        const right = document.createElement("span");
+        right.style.color = "var(--muted)";
+        right.textContent = f.i === null ? "entry" : `i = ${f.i}`;
+        div.appendChild(left);
+        div.appendChild(right);
+        stackEl.appendChild(div);
+      });
+    }
+
+    // Results
+    document.getElementById("resultCount").textContent = `${s.result.length} found`;
+    const resGrid = document.getElementById("resultsGrid");
+    resGrid.innerHTML = "";
+    if (s.result.length === 0) {
+      const empty = document.createElement("span");
+      empty.className = "empty-hint";
+      empty.textContent = "No combinations recorded yet";
+      resGrid.appendChild(empty);
+    } else {
+      s.result.forEach((arr, rIdx) => {
+        const pill = document.createElement("span");
+        pill.className = "res-pill" + (s.newestResult && rIdx === s.result.length - 1 ? " newest" : "");
+        pill.textContent = `[${arr.join(", ")}]`;
+        resGrid.appendChild(pill);
+      });
+    }
+
+    // Explanation
+    const exp = document.getElementById("explainBox");
+    exp.className = "explain-box" + (s.tone !== "normal" ? ` ${s.tone}` : "");
+    exp.textContent = s.explanation;
+
+    // Variables inspector
+    const vars = [
+      { name: "sortedCandidates", val: `[${s.sortedCandidates.join(", ")}]`, wide: true },
+      { name: "startIndex", val: s.startIndex === null ? "None" : String(s.startIndex) },
+      { name: "remaining", val: String(s.remaining) },
+      { name: "i", val: s.i === null ? "None" : String(s.i) },
+      { name: "candidate", val: s.candidate === null ? "None" : String(s.candidate) },
+      { name: "currentPath", val: `[${s.currentPath.join(", ")}]`, wide: true },
+      { name: "result", val: `[${s.result.map(r => `[${r.join(",")}]`).join(", ")}]`, wide: true }
+    ];
+    const varsGrid = document.getElementById("varsGrid");
+    varsGrid.innerHTML = "";
+    vars.forEach(v => {
+      const card = document.createElement("div");
+      card.className = "var-card" + (v.wide ? " wide" : "");
+      const n = document.createElement("div");
+      n.className = "var-name";
+      n.textContent = v.name;
+      const val = document.createElement("div");
+      val.className = "var-val";
+      val.textContent = v.val;
+      card.appendChild(n);
+      card.appendChild(val);
+      varsGrid.appendChild(card);
+    });
+
+    renderCode(s.activeLine);
+  }
+
+  function stopPlay() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+      btnPlay.textContent = "Play";
+    }
+  }
+
+  function togglePlay() {
+    if (timer) {
+      stopPlay();
+      return;
+    }
+    if (idx >= steps.length - 1) idx = 0;
+    btnPlay.textContent = "Pause";
+    timer = setInterval(() => {
+      if (idx < steps.length - 1) {
+        idx++;
+        render();
+      } else {
+        stopPlay();
+      }
+    }, Number(speedRange.value));
+  }
+
+  function loadPreset(pIdx) {
+    stopPlay();
+    const p = PRESETS[pIdx];
+    steps = buildSteps(p.candidates, p.target);
+    idx = 0;
+    render();
+  }
+
+  presetSelect.addEventListener("change", (e) => loadPreset(Number(e.target.value)));
+  btnReset.addEventListener("click", () => { stopPlay(); idx = 0; render(); });
+  btnPrev.addEventListener("click", () => { stopPlay(); if (idx > 0) { idx--; render(); } });
+  btnNext.addEventListener("click", () => { stopPlay(); if (idx < steps.length - 1) { idx++; render(); } });
+  btnPlay.addEventListener("click", togglePlay);
+  speedRange.addEventListener("input", () => {
+    speedLabel.textContent = `${speedRange.value}ms`;
+    if (timer) { stopPlay(); togglePlay(); }
+  });
+
+  loadPreset(0);
+})();
+</script>
+</body>
+</html>

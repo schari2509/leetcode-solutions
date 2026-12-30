@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>496. Next Greater Element I — Algorithm Visualizer</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-2: #162032;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --active: #38bdf8;
+    --matched: #34d399;
+    --popped: #fb7185;
+    --warn: #fbbf24;
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.5; padding: 20px; }
+  .container { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  header.header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .title-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.35rem; font-weight: 700; }
+  .badge { font-size: 0.75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge-easy { background: rgba(52, 211, 153, 0.15); color: var(--matched); border: 1px solid rgba(52, 211, 153, 0.4); }
+  .meta-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 8px; }
+  .pill strong { color: var(--text); }
+
+  .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+  .preset-group, .btn-group, .speed-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .label-sm { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  button {
+    font-family: var(--sans); font-size: 0.84rem; font-weight: 600; color: var(--text);
+    background: var(--bg); border: 1px solid var(--border); padding: 7px 13px; border-radius: 8px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--active); color: var(--active); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: rgba(56, 189, 248, 0.16); border-color: var(--active); color: var(--active); }
+  button.preset-btn.active { background: rgba(167, 139, 250, 0.18); border-color: var(--purple); color: var(--purple); }
+  input[type="range"] { accent-color: var(--active); cursor: pointer; }
+  .step-counter { font-family: var(--mono); font-size: 0.85rem; color: var(--muted); min-width: 92px; text-align: right; }
+
+  .main-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 980px) { .main-grid { grid-template-columns: 1fr; } }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; margin: 0 0 10px 0; }
+
+  .array-row { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 0 4px; }
+  .box-cell {
+    min-width: 56px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--bg); text-align: center; position: relative; font-family: var(--mono);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .box-cell .idx { font-size: 0.68rem; color: var(--muted); display: block; }
+  .box-cell .val { font-size: 1.15rem; font-weight: 700; }
+  .box-cell .sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; display: block; }
+  .box-cell.active { border-color: var(--active); background: rgba(56, 189, 248, 0.15); transform: translateY(-3px); }
+  .box-cell.popped { border-color: var(--popped); background: rgba(251, 113, 133, 0.16); }
+  .box-cell.in-stack { border-color: var(--warn); background: rgba(251, 191, 36, 0.1); }
+  .box-cell.matched { border-color: var(--matched); background: rgba(52, 211, 153, 0.14); }
+  .box-cell.visited { opacity: 0.72; }
+  .ptr-tag {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    font-size: 0.65rem; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+    background: var(--active); color: #0f172a; white-space: nowrap;
+  }
+
+  .ds-split { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 640px) { .ds-split { grid-template-columns: 1fr; } }
+  .sub-panel { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+
+  .stack-col {
+    display: flex; flex-direction: column-reverse; gap: 6px; min-height: 140px;
+    border-bottom: 2px solid var(--border); padding-bottom: 8px;
+  }
+  .stack-item {
+    font-family: var(--mono); font-size: 0.9rem; font-weight: 700; text-align: center;
+    padding: 6px 10px; border-radius: 8px; border: 1px solid var(--warn);
+    background: rgba(251, 191, 36, 0.12); color: var(--warn);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .stack-item.top { border-color: var(--active); background: rgba(56, 189, 248, 0.16); color: var(--active); }
+  .stack-empty { color: var(--muted); font-family: var(--mono); font-size: 0.82rem; text-align: center; margin: auto; }
+
+  .map-grid { display: flex; flex-wrap: wrap; gap: 8px; min-height: 50px; align-content: flex-start; }
+  .map-entry {
+    font-family: var(--mono); font-size: 0.84rem; padding: 5px 10px; border-radius: 8px;
+    border: 1px solid var(--matched); background: rgba(52, 211, 153, 0.12); color: var(--text);
+  }
+  .map-entry.new { box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.35); }
+  .map-entry.lookup { border-color: var(--purple); background: rgba(167, 139, 250, 0.18); }
+
+  .vars-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .var-item {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 0.82rem; gap: 8px;
+  }
+  .var-name { color: var(--purple); }
+  .var-val { color: var(--text); font-weight: 700; word-break: break-all; text-align: right; }
+
+  .explain-box {
+    background: var(--card-2); border-left: 3px solid var(--active);
+    padding: 12px 14px; border-radius: 8px; font-size: 0.92rem; min-height: 62px;
+  }
+  .code-panel {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    overflow-x: auto; padding: 10px 0; font-family: var(--mono); font-size: 0.78rem;
+  }
+  .code-line { display: flex; padding: 2px 12px; white-space: pre; border-left: 3px solid transparent; }
+  .code-line.active { background: rgba(56, 189, 248, 0.14); border-left-color: var(--active); }
+  .ln { width: 28px; color: #64748b; user-select: none; flex-shrink: 0; }
+  .lc { color: #e2e8f0; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="card header">
+    <div class="title-wrap">
+      <h1>496. Next Greater Element I</h1>
+      <span class="badge badge-easy">Easy</span>
+    </div>
+    <div class="meta-pills">
+      <span class="pill">Time: <strong>O(m + n)</strong></span>
+      <span class="pill">Space: <strong>O(n)</strong> (monoStack + nextGreaterMap)</span>
+    </div>
+  </header>
+
+  <section class="card controls-bar">
+    <div class="preset-group" id="presets"></div>
+    <div class="btn-group">
+      <button id="btn-reset">Reset</button>
+      <button id="btn-prev">Prev</button>
+      <button id="btn-play" class="primary">Play</button>
+      <button id="btn-next">Next</button>
+    </div>
+    <div class="speed-group">
+      <span class="label-sm">Speed</span>
+      <input type="range" id="speed-slider" min="150" max="1500" step="50" value="750" />
+      <span class="step-counter" id="step-counter">Step 1 / 1</span>
+    </div>
+  </section>
+
+  <div class="main-grid">
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <section class="card">
+        <h2 class="section-title">nums2 Traversal &amp; Monotonic Decreasing Stack</h2>
+        <div class="array-row" id="nums2-row"></div>
+
+        <div class="ds-split">
+          <div class="sub-panel">
+            <h3 class="section-title" style="margin-bottom:8px;">monoStack (bottom &rarr; top)</h3>
+            <div class="stack-col" id="stack-col"></div>
+          </div>
+          <div class="sub-panel">
+            <h3 class="section-title" style="margin-bottom:8px;">nextGreaterMap</h3>
+            <div class="map-grid" id="map-grid"></div>
+          </div>
+        </div>
+
+        <h2 class="section-title" style="margin-top:16px;">nums1 Lookup &amp; Output</h2>
+        <div class="array-row" id="nums1-row"></div>
+
+        <div class="legend">
+          <span><i class="dot" style="background:var(--active)"></i>Current num / x</span>
+          <span><i class="dot" style="background:var(--warn)"></i>Waiting in monoStack</span>
+          <span><i class="dot" style="background:var(--popped)"></i>Popped prevNum</span>
+          <span><i class="dot" style="background:var(--matched)"></i>Resolved in map / output</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Step Explanation</h2>
+        <div class="explain-box" id="explain-box"></div>
+      </section>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <section class="card">
+        <h2 class="section-title">Live State Inspector</h2>
+        <div class="vars-grid" id="vars-grid"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Python Implementation (496_next_greater_element_1.py)</h2>
+        <div class="code-panel" id="code-panel"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const CODE_LINES = [
+    "class Solution:",
+    "    def nextGreaterElement(self, nums1: list[int], nums2: list[int]) -> list[int]:",
+    "        nextGreaterMap: dict[int, int] = {}",
+    "        monoStack: list[int] = []",
+    "        for num in nums2:",
+    "            while monoStack and num > monoStack[-1]:",
+    "                prevNum = monoStack.pop()",
+    "                nextGreaterMap[prevNum] = num",
+    "            monoStack.append(num)",
+    "        return [nextGreaterMap.get(x, -1) for x in nums1]"
+  ];
+
+  const PRESETS = [
+    { label: 'Example 1: [4,1,2] in [1,3,4,2]', nums1: [4, 1, 2], nums2: [1, 3, 4, 2] },
+    { label: 'Example 2: [2,4] in [1,2,3,4]', nums1: [2, 4], nums2: [1, 2, 3, 4] },
+    { label: 'Edge: Strictly Decreasing', nums1: [5, 1], nums2: [5, 4, 3, 2, 1] }
+  ];
+
+  function buildSteps(nums1, nums2) {
+    const steps = [];
+    const nextGreaterMap = {};
+    const monoStack = [];
+    const ans = new Array(nums1.length).fill(null);
+
+    const snap = (extra) => ({
+      nums1: [...nums1],
+      nums2: [...nums2],
+      nextGreaterMap: { ...nextGreaterMap },
+      monoStack: [...monoStack],
+      ans: [...ans],
+      numIdx: -1,
+      num: null,
+      prevNum: null,
+      xIdx: -1,
+      x: null,
+      newKey: null,
+      ...extra
+    });
+
+    steps.push(snap({
+      activeLines: [3, 4],
+      explain: `Initialize empty nextGreaterMap = {} and empty monoStack = [].`
+    }));
+
+    for (let i = 0; i < nums2.length; i++) {
+      const num = nums2[i];
+      steps.push(snap({
+        numIdx: i, num,
+        activeLines: [5, 6],
+        explain: `Visit num = ${num} at nums2[${i}]. Check while monoStack and ${num} > monoStack[-1].`
+      }));
+
+      while (monoStack.length && num > monoStack[monoStack.length - 1]) {
+        const prevNum = monoStack.pop();
+        nextGreaterMap[prevNum] = num;
+        steps.push(snap({
+          numIdx: i, num, prevNum, newKey: prevNum,
+          activeLines: [6, 7, 8],
+          explain: `${num} > ${prevNum} (stack top): pop prevNum = ${prevNum} and record nextGreaterMap[${prevNum}] = ${num}.`
+        }));
+      }
+
+      monoStack.push(num);
+      steps.push(snap({
+        numIdx: i, num,
+        activeLines: [9],
+        explain: `Push num = ${num} onto monoStack. Stack is now [${monoStack.join(', ')}] (decreasing top-to-bottom).`
+      }));
+    }
+
+    for (let j = 0; j < nums1.length; j++) {
+      const x = nums1[j];
+      const val = Object.prototype.hasOwnProperty.call(nextGreaterMap, x) ? nextGreaterMap[x] : -1;
+      ans[j] = val;
+      steps.push(snap({
+        xIdx: j, x,
+        activeLines: [10],
+        explain: `Lookup x = ${x} (nums1[${j}]): nextGreaterMap.get(${x}, -1) returns ${val}.`
+      }));
+    }
+
+    steps.push(snap({
+      done: true,
+      activeLines: [10],
+      explain: `Finished! Return [${ans.join(', ')}].`
+    }));
+
+    return steps;
+  }
+
+  let presetIdx = 0;
+  let steps = buildSteps(PRESETS[0].nums1, PRESETS[0].nums2);
+  let stepIdx = 0;
+  let timer = null;
+
+  const $presets = document.getElementById('presets');
+  const $nums2 = document.getElementById('nums2-row');
+  const $nums1 = document.getElementById('nums1-row');
+  const $stackCol = document.getElementById('stack-col');
+  const $mapGrid = document.getElementById('map-grid');
+  const $varsGrid = document.getElementById('vars-grid');
+  const $explain = document.getElementById('explain-box');
+  const $code = document.getElementById('code-panel');
+  const $counter = document.getElementById('step-counter');
+  const $btnReset = document.getElementById('btn-reset');
+  const $btnPrev = document.getElementById('btn-prev');
+  const $btnPlay = document.getElementById('btn-play');
+  const $btnNext = document.getElementById('btn-next');
+  const $speed = document.getElementById('speed-slider');
+
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  function renderPresets() {
+    $presets.innerHTML = '<span class="label-sm">Preset</span>';
+    PRESETS.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.className = 'preset-btn' + (i === presetIdx ? ' active' : '');
+      b.textContent = p.label;
+      b.onclick = () => {
+        stopPlay();
+        presetIdx = i;
+        steps = buildSteps(PRESETS[i].nums1, PRESETS[i].nums2);
+        stepIdx = 0;
+        renderPresets();
+        render();
+      };
+      $presets.appendChild(b);
+    });
+  }
+
+  function render() {
+    const st = steps[stepIdx];
+
+    // nums2
+    $nums2.innerHTML = st.nums2.map((v, i) => {
+      let cls = 'box-cell';
+      let tag = '';
+      if (i === st.numIdx) { cls += ' active'; tag = '<span class="ptr-tag">num</span>'; }
+      else if (v === st.prevNum) { cls += ' popped'; tag = '<span class="ptr-tag" style="background:var(--popped)">prevNum</span>'; }
+      else if (st.monoStack.includes(v)) { cls += ' in-stack'; }
+      else if (Object.prototype.hasOwnProperty.call(st.nextGreaterMap, v)) { cls += ' matched'; }
+      else if (st.xIdx >= 0 || st.done) { cls += ' visited'; }
+      const mapped = Object.prototype.hasOwnProperty.call(st.nextGreaterMap, v) ? `-> ${st.nextGreaterMap[v]}` : '-';
+      return `<div class="${cls}">${tag}<span class="idx">[${i}]</span><span class="val">${v}</span><span class="sub">${mapped}</span></div>`;
+    }).join('');
+
+    // monoStack
+    if (!st.monoStack.length) {
+      $stackCol.innerHTML = '<div class="stack-empty">[ empty ]</div>';
+    } else {
+      $stackCol.innerHTML = st.monoStack.map((v, idx) => {
+        const isTop = idx === st.monoStack.length - 1;
+        return `<div class="stack-item${isTop ? ' top' : ''}"><span>${v}</span><span style="font-size:0.7rem;opacity:0.85">${isTop ? 'top [-1]' : `[${idx}]`}</span></div>`;
+      }).join('');
+    }
+
+    // nextGreaterMap
+    const entries = Object.entries(st.nextGreaterMap);
+    if (!entries.length) {
+      $mapGrid.innerHTML = '<span style="color:var(--muted);font-family:var(--mono);font-size:0.82rem;">{ }</span>';
+    } else {
+      $mapGrid.innerHTML = entries.map(([k, v]) => {
+        let cls = 'map-entry';
+        if (Number(k) === st.newKey) cls += ' new';
+        if (Number(k) === st.x) cls += ' lookup';
+        return `<div class="${cls}">${k} &rarr; ${v}</div>`;
+      }).join('');
+    }
+
+    // nums1 & ans
+    $nums1.innerHTML = st.nums1.map((v, j) => {
+      let cls = 'box-cell';
+      let tag = '';
+      if (j === st.xIdx) { cls += ' active'; tag = '<span class="ptr-tag" style="background:var(--purple)">x</span>'; }
+      else if (st.ans[j] !== null) { cls += ' matched'; }
+      const out = st.ans[j] !== null ? `ans: ${st.ans[j]}` : 'ans: ?';
+      return `<div class="${cls}">${tag}<span class="idx">nums1[${j}]</span><span class="val">${v}</span><span class="sub">${out}</span></div>`;
+    }).join('');
+
+    // vars
+    const vars = [
+      ['num', st.num !== null ? st.num : 'None'],
+      ['prevNum', st.prevNum !== null ? st.prevNum : 'None'],
+      ['monoStack', `[${st.monoStack.join(', ')}]`],
+      ['monoStack[-1]', st.monoStack.length ? st.monoStack[st.monoStack.length - 1] : 'None'],
+      ['x', st.x !== null ? st.x : 'None'],
+      ['result', `[${st.ans.map(a => a === null ? '?' : a).join(', ')}]`]
+    ];
+    $varsGrid.innerHTML = vars.map(([k, v]) =>
+      `<div class="var-item"><span class="var-name">${esc(k)}</span><span class="var-val">${esc(v)}</span></div>`
+    ).join('');
+
+    $explain.textContent = st.explain;
+    $code.innerHTML = CODE_LINES.map((line, idx) => {
+      const ln = idx + 1;
+      return `<div class="code-line${st.activeLines.includes(ln) ? ' active' : ''}"><span class="ln">${ln}</span><span class="lc">${esc(line)}</span></div>`;
+    }).join('');
+
+    $counter.textContent = `Step ${stepIdx + 1} / ${steps.length}`;
+    $btnReset.disabled = stepIdx === 0;
+    $btnPrev.disabled = stepIdx === 0;
+    $btnNext.disabled = stepIdx === steps.length - 1;
+    $btnPlay.textContent = timer ? 'Pause' : 'Play';
+  }
+
+  function stopPlay() { if (timer) { clearInterval(timer); timer = null; render(); } }
+  function togglePlay() {
+    if (timer) stopPlay();
+    else {
+      if (stepIdx >= steps.length - 1) stepIdx = 0;
+      timer = setInterval(() => {
+        if (stepIdx < steps.length - 1) { stepIdx++; render(); }
+        else stopPlay();
+      }, Number($speed.value));
+      render();
+    }
+  }
+
+  $btnReset.onclick = () => { stopPlay(); stepIdx = 0; render(); };
+  $btnPrev.onclick = () => { stopPlay(); if (stepIdx > 0) { stepIdx--; render(); } };
+  $btnNext.onclick = () => { stopPlay(); if (stepIdx < steps.length - 1) { stepIdx++; render(); } };
+  $btnPlay.onclick = togglePlay;
+  $speed.oninput = () => { if (timer) { stopPlay(); togglePlay(); } };
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight') $btnNext.click();
+    else if (e.key === 'ArrowLeft') $btnPrev.click();
+    else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'r' || e.key === 'R') $btnReset.click();
+  });
+
+  renderPresets();
+  render();
+})();
+</script>
+</body>
+</html>
